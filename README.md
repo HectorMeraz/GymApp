@@ -7,13 +7,13 @@ progress calendar, body measurements and profile goals.
 ## Layout
 
 ```
-public/                  the site (no build step)
+docs/                    the site (no build step; GitHub Pages serves this folder)
   index.html             the whole app: HTML, CSS and JavaScript
   firebase-config.js     Firebase web app settings (public identifiers, not secrets)
   vendor/                Firebase JS SDK 13.4.0 compat builds (Apache-2.0)
 firestore.rules          who can read and write what in Firestore
 firebase.json            rules file and local emulator ports
-vercel.json              serves public/ on Vercel
+vercel.json              serves docs/ on Vercel (alternative host)
 ```
 
 ## Where it runs
@@ -52,9 +52,10 @@ accept arrays nested directly in arrays, so keep lists as arrays of objects.
 1. **Firebase** (free Spark plan): create a project, enable Authentication with
    Email/Password, add the users, create a Firestore database in production mode
    and paste `firestore.rules` into its Rules tab. Register a Web app and copy its
-   `apiKey`, `authDomain`, `projectId` and `appId` into `public/firebase-config.js`.
-2. **Vercel** (free Hobby plan): import this repository. `vercel.json` serves
-   `public/`; every push to `main` deploys.
+   `apiKey`, `authDomain`, `projectId` and `appId` into `docs/firebase-config.js`.
+2. **GitHub Pages**: Settings > Pages > Deploy from a branch > `main`, folder
+   `/docs`. Every push to `main` publishes at `https://hectormeraz.github.io/GymApp/`.
+   (Vercel also works: `vercel.json` serves `docs/`.)
 
 To add a user later: create it in Firebase Authentication as
 `<username>@gymapp.example.com` and add that email to the list in `firestore.rules`.
@@ -63,7 +64,7 @@ To add a user later: create it in Firebase Authentication as
 
 ```sh
 npx firebase-tools emulators:start --project demo-gymapp --only auth,firestore
-python3 -m http.server 5173 --directory public
+python3 -m http.server 5173 --directory docs
 ```
 
 For the emulators, serve a `firebase-config.js` with `emulator: true` and the
