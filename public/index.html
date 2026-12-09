@@ -8,6 +8,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mi Rutina">
+<script src="firebase-config.js" defer></script>
+<script src="vendor/firebase-app-compat.js" defer></script>
+<script src="vendor/firebase-auth-compat.js" defer></script>
+<script src="vendor/firebase-firestore-compat.js" defer></script>
 <style>
 /* VOICE everyday: a personal training app, calm, sporty and finished
    IDEA a polished fitness app: grey ground, white cards, a dark summary panel
@@ -402,9 +408,24 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 @media(max-width:480px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:420px){.wr{grid-template-columns:minmax(0,1fr) auto auto}.wr .hr{display:none}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.auth{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;align-items:center;justify-content:center;overflow-y:auto;padding:calc(24px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.auth[hidden]{display:none}
+.authc{width:100%;max-width:380px;background:var(--card);border:1px solid var(--cb);border-radius:24px;padding:28px 22px 24px;box-shadow:0 1px 2px var(--sh1),0 6px 20px -8px var(--sh2)}
+.alogo{width:44px;height:44px;border-radius:50%;border:7px solid var(--ac);margin-bottom:16px}
+.authc h1{font-size:30px;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:0}
+.authc .sub{margin:6px 0 4px}
+.authc label{display:block;font-size:13px;color:var(--mu);margin:16px 2px 6px}
+.authc .b1{width:100%;min-height:50px;border-radius:16px;margin-top:22px;font-weight:600;font-size:15px}
+.authc .b1[disabled]{opacity:.6}
+.authw{color:var(--mu);font-size:15px;margin:0}
+.acct{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.acct b{display:block;font-weight:600}
+.acct small{color:var(--mu);font-size:13px}
+.acct .b2{flex:none;min-height:44px;border-radius:999px;padding:0 16px;font-size:14px;font-weight:600}
 </style>
 </head>
 <body>
+<div id="auth" class="auth" hidden><form class="authc" id="fauth" novalidate><div class="alogo" aria-hidden="true"></div><h1>Mi Rutina</h1><p class="authw" id="await" role="status">Cargando…</p><div id="aform" hidden><p class="sub">Entra con tu usuario.</p><label for="au">Usuario</label><input id="au" name="u" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"><label for="ap">Contraseña</label><input id="ap" name="p" type="password" autocomplete="current-password"><p class="ferr" id="aerr" role="alert" hidden></p><button class="b1" id="abtn">Entrar</button></div></form></div>
 <header id="band" class="band"><div class="wrap"><h1>Mi Rutina</h1><p class="sub">Cargando tu rutina…</p></div></header>
 <div id="note" class="wrap"></div>
 <main id="main" class="wrap"></main>
@@ -741,9 +762,9 @@ async function rawWrite(id,data){
 }
 const PERM=['invalid_argument','not_granted','revoked'];
 function fail(e){
-  const c=e&&e.code;
-  S.msg=c==='quota_exceeded'?'Se llenó el espacio de la app y no se pudo guardar el último cambio.':PERM.includes(c)?'Se perdió el permiso para guardar. Abre la app de nuevo desde Claude con tu cuenta.':'No se pudo guardar el último cambio. Revisa tu conexión e inténtalo otra vez.';
-  if(PERM.includes(c))S.mode='off';
+  const c=e&&e.code,perm=PERM.includes(c)||c==='permission-denied'||c==='unauthenticated';
+  S.msg=c==='quota_exceeded'?'Se llenó el espacio de la app y no se pudo guardar el último cambio.':c==='resource-exhausted'?'Se alcanzó el límite de uso gratis por hoy y no se guardó el último cambio. Inténtalo más tarde.':perm?(S.web?'Se perdió el permiso para guardar. Cierra sesión y vuelve a entrar.':'Se perdió el permiso para guardar. Abre la app de nuevo desde Claude con tu cuenta.'):'No se pudo guardar el último cambio. Revisa tu conexión e inténtalo otra vez.';
+  if(perm)S.mode='off';
   render();
 }
 function mutPlan(fn){if(fn)fn(S.plan);S.saved=true;save('plan',()=>S.plan)}
@@ -942,6 +963,7 @@ function vPer(){
   h+=`<button class="btn" data-act="new-meas"${dis()}>${ICON.plus}Nueva medición</button>`;
   h+=timeHtml();
   const fld=(k,label,attrs,w2)=>`<label${w2?' class="w2"':''}>${label}<input id="pf-${k}" data-f="pf" data-p="${k}" value="${esc(P[k])}" ${attrs}${dis()}></label>`;
+  if(S.web&&S.who)h+=`<div class="sh"><h2>Cuenta</h2></div><div class="card acct"><div><b>${esc(S.who)}</b><small>Sesión iniciada</small></div><button class="b2" data-act="logout">Cerrar sesión</button></div>`;
   h+=`<div class="sh"><h2>Mis datos</h2></div><div class="card"><div class="fg">${fld('name','Nombre','autocomplete="name"',true)}${fld('age','Edad','inputmode="numeric"')}${fld('height','Estatura (m)','inputmode="decimal" placeholder="1.76"')}<label>Complexión<select id="pf-frame" data-f="pf" data-p="frame"${dis()}>${['','Pequeña','Mediana','Grande'].map(o=>`<option value="${o}"${P.frame===o?' selected':''}>${o||'Elegir…'}</option>`).join('')}</select></label>${fld('goalWeight','Peso meta (kg)','inputmode="decimal"')}${fld('fatMin','% grasa meta mínimo','inputmode="decimal"')}${fld('fatMax','% grasa meta máximo','inputmode="decimal"')}${fld('muscleGoal','% músculo meta','inputmode="decimal"')}</div><p class="hint" style="margin-bottom:0">${hm?`Rango de peso saludable para tu estatura: ${f1(18.5*hm*hm)}–${f1(24.9*hm*hm)} kg (IMC 18.5 a 24.9).`:'Agrega tu estatura para calcular tu IMC y tu rango de peso saludable.'}</p></div>`;
   h+=bodyHtml();
   return h;
@@ -978,7 +1000,7 @@ function renderNote(){
   const m=[];
   if(!S.ready&&!S.msg)m.push(['Cargando tu rutina…','']);
   if(S.msg)m.push([S.msg,'err']);
-  if(S.ready&&S.mode==='local')m.push(['Modo local: tus datos se guardan solo en este navegador. Ábrela desde Claude con tu cuenta para tenerlos en todos tus dispositivos.','']);
+  if(S.ready&&S.mode==='local')m.push([window.GYM_FB?'Falta configurar el inicio de sesión: por ahora tus datos se guardan solo en este navegador.':'Modo local: tus datos se guardan solo en este navegador. Ábrela desde Claude con tu cuenta para tenerlos en todos tus dispositivos.','']);
   if(S.ready&&S.mode==='memory')m.push(['Este navegador no permite guardar: los cambios se perderán al cerrar.','err']);
   if(S.ready&&!S.saved&&S.mode!=='memory'&&S.mode!=='off'&&(S.view==='hoy'||S.view==='rutina'||S.view==='comidas'))m.push(['Plan sugerido con el menú de tu nutrióloga. Puedes cambiar de plan en Rutina y ajustar todo en Rutina y Comidas: se guarda solo.','']);
   $('#note').innerHTML=m.map(([t,c])=>`<p class="note ${c}">${esc(t)}</p>`).join('');
@@ -1513,6 +1535,7 @@ document.addEventListener('click',ev=>{
   if(a==='undo')return undo();
   if(a==='pd-cancel'){const s=S.psh;S.psh=null;if(s&&s.back==='meal'&&S.msh){S.msh.ls=null;S.msh.step='food';return renderMeal()}return closeSheet()}
   if(a==='pd-stop'){if(ctl){ctl.abort();ctl=null}const s=S.psh;if(s){s.step='form';renderProd()}return}
+  if(a==='logout')return logout(b);
   if(!canWrite())return;
   act(a,d);
 });
@@ -1621,7 +1644,8 @@ async function importSeed(){
 }
 const hv=location.hash.slice(1);if(VIEWS.includes(hv))S.view=hv;
 render();
-const lt=setTimeout(()=>{if(!S.ready&&!S.msg){S.msg='Todavía no se puede conectar con tu cuenta. Revisa tu conexión; la app sigue intentando.';renderNote()}},10000);
+const slow=()=>{if(!S.ready&&!S.msg){S.msg='Todavía no se puede conectar con tu cuenta. Revisa tu conexión; la app sigue intentando.';renderNote()}};
+let lt=setTimeout(slow,10000);
 (async()=>{
   try{if(window.claude&&window.claude.use){smp=await window.claude.use('sample');if(smp){const l=await smp.limits().catch(()=>null);smpImg=l&&l.images?l.images:null;if(smpImg)refresh()}}}catch(e){smp=null}
 })();
@@ -1629,21 +1653,76 @@ const lt=setTimeout(()=>{if(!S.ready&&!S.msg){S.msg='Todavía no se puede conect
   let db=null,user=null,id=null;
   try{if(window.claude&&window.claude.use){[db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')])}}catch(e){}
   try{id=user?await user.id():null}catch(e){id=null}
-  if(!db||!id)return goLocal();
-  dbRef=db;col=db.collection('data/users/'+id);S.mode='cloud';
+  if(db&&id)return startCloud(db,'data/users/'+id);
+  if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));else await 0;
+  if(fbCfg())return startWeb();
+  goLocal();
+})();
+/* web version: Firebase Auth signs in, Firestore keeps one private space per account (see firestore.rules) */
+let fbAuth=null,fbDb=null,leaving=false;
+function fbCfg(){const c=window.GYM_FB;return c&&c.apiKey&&window.firebase&&firebase.auth&&firebase.firestore?c:null}
+const userEmail=u=>{u=String(u||'').trim().toLowerCase();return u.includes('@')?u:u+'@'+(window.GYM_FB.userDomain||'gymapp.example.com')};
+const BAD_LOGIN='Usuario o contraseña incorrectos.';
+const AUTH_ERR={'auth/invalid-credential':BAD_LOGIN,'auth/invalid-login-credentials':BAD_LOGIN,'auth/wrong-password':BAD_LOGIN,'auth/user-not-found':BAD_LOGIN,'auth/invalid-email':BAD_LOGIN,'auth/missing-password':BAD_LOGIN,'auth/user-disabled':'Esta cuenta está desactivada.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos e inténtalo otra vez.','auth/network-request-failed':'Sin conexión. Revisa tu internet e inténtalo otra vez.'};
+function authView(st,err){
+  const box=$('#auth');box.hidden=st==='off';if(st==='off')return;
+  $('#await').hidden=st!=='wait';$('#aform').hidden=st!=='form';
+  if(st==='form'&&!err){try{err=sessionStorage.getItem('mirutina:authmsg')||'';sessionStorage.removeItem('mirutina:authmsg')}catch(x){}}
+  const e=$('#aerr');e.hidden=!err;e.textContent=err||'';
+  if(st==='form'&&!err)setTimeout(()=>{const u=$('#au');if(u&&!u.value)u.focus()},50);
+}
+function startWeb(){
+  const cfg=fbCfg();
+  try{
+    if(!firebase.apps.length)firebase.initializeApp(cfg);
+    fbAuth=firebase.auth();fbDb=firebase.firestore();
+    if(cfg.emulator){fbAuth.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});fbDb.useEmulator('127.0.0.1',8080)}
+  }catch(e){return goLocal()}
+  S.web=true;clearTimeout(lt);authView('wait');
+  let started=false;
+  fbAuth.onAuthStateChanged(u=>{
+    if(leaving)return;
+    if(!u){if(started)return location.reload();return authView('form')}
+    S.who=String(u.email||'').split('@')[0];authView('off');
+    if(!started){started=true;lt=setTimeout(slow,10000);startCloud(fbDb,'users/'+u.uid+'/docs')}
+  });
+}
+$('#fauth').addEventListener('submit',async ev=>{
+  ev.preventDefault();ev.stopPropagation();if(!fbAuth)return;
+  const u=$('#au').value.trim(),p=$('#ap').value,b=$('#abtn');
+  if(!u||!p)return authView('form','Escribe tu usuario y tu contraseña.');
+  b.disabled=true;b.textContent='Entrando…';
+  try{await fbAuth.signInWithEmailAndPassword(userEmail(u),p);$('#ap').value=''}
+  catch(e){authView('form',AUTH_ERR[e&&e.code]||'No se pudo entrar. Inténtalo otra vez.')}
+  finally{b.disabled=false;b.textContent='Entrar'}
+});
+async function logout(btn){
+  if(!fbAuth||leaving)return;leaving=true;if(btn){btn.disabled=true;btn.textContent='Saliendo…'}
+  const t0=Date.now();while(dirty.size&&Date.now()-t0<4000)await new Promise(r=>setTimeout(r,150));
+  try{await Promise.race([fbDb.waitForPendingWrites(),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+  try{await fbAuth.signOut()}catch(e){}
+  location.reload();
+}
+function startCloud(db,path){
+  dbRef=db;col=db.collection(path);S.mode='cloud';
   const ok={plan:false,logs:false,profile:false,meas:false,body:false,wk:false,foods:false};
-  const ready=()=>{if(!S.ready&&Object.values(ok).every(Boolean)){S.ready=true;S.msg='';clearTimeout(lt);render();importSeed();return true}return false};
-  const onErr=()=>{clearTimeout(lt);if(!S.ready)S.msg='No se pudo cargar tu información. Cierra y vuelve a abrir la app.';else{S.msg='Se perdió la conexión con tu cuenta. Cierra y vuelve a abrir la app para seguir guardando.';S.mode='off'}render()};
+  const ready=()=>{if(!S.ready&&Object.values(ok).every(Boolean)){S.ready=true;S.msg='';clearTimeout(lt);render();if(!S.web)importSeed();return true}return false};
+  const onErr=e=>{
+    /* web: an account outside firestore.rules is signed out and told so */
+    if(S.web&&!S.ready&&e&&e.code==='permission-denied'){if(!leaving){leaving=true;try{sessionStorage.setItem('mirutina:authmsg','Esta cuenta no tiene acceso a Mi Rutina.')}catch(x){}fbAuth.signOut().catch(()=>{}).then(()=>location.reload())}return}
+    clearTimeout(lt);if(!S.ready)S.msg='No se pudo cargar tu información. Cierra y vuelve a abrir la app.';else{S.msg='Se perdió la conexión con tu cuenta. Cierra y vuelve a abrir la app para seguir guardando.';S.mode='off'}render()};
   const after=(key,snap)=>{if(!snap.metadata.fromCache)ok[key]=true;if(!ready())refresh()};
+  /* on the web, a type filter alone (Firestore's automatic index); inside Claude, newest first with a cap */
+  const byType=(t,n,newest)=>{const q=col.where('type','==',t);return S.web?q:newest?q.orderBy('date','desc').limit(n):q.limit(n)};
   const syncMap=(map,prefix,q,norm)=>{const m={};for(const ds of q.docs){if(dirty.has(ds.id))continue;const o=ds.data();if(o)m[ds.id]=norm(o)}for(const did of dirty){if(did.startsWith(prefix)&&S[map][did])m[did]=S[map][did]}S[map]=m};
   col.doc('plan').onSnapshot(snap=>{if(!dirty.has('plan')&&snap.exists){S.plan=normalize(clone(snap.data()));S.saved=true}after('plan',snap)},onErr);
   col.doc('foods').onSnapshot(snap=>{if(!dirty.has('foods')&&snap.exists)S.foods=normFoods(snap.data());after('foods',snap)},onErr);
   col.doc('profile').onSnapshot(snap=>{if(!dirty.has('profile')&&snap.exists){S.profile=normProfile(snap.data());S.profileSaved=true}after('profile',snap)},onErr);
-  col.where('type','==','log').orderBy('date','desc').limit(500).onSnapshot(q=>{for(const ds of q.docs){const o=ds.data();const k=o&&String(o.date||'');if(isKey(k)&&!dirty.has('log-'+k))S.logs[k]=clone(o)}after('logs',q)},onErr);
-  col.where('type','==','meas').limit(500).onSnapshot(q=>{syncMap('meas','meas-',q,normMeas);after('meas',q)},onErr);
-  col.where('type','==','body').limit(500).onSnapshot(q=>{syncMap('body','body-',q,normBody);after('body',q)},onErr);
-  col.where('type','==','wk').orderBy('date','desc').limit(1000).onSnapshot(q=>{syncMap('wk','wk-',q,normWk);after('wk',q)},onErr);
-})();
+  byType('log',500,true).onSnapshot(q=>{for(const ds of q.docs){const o=ds.data();const k=o&&String(o.date||'');if(isKey(k)&&!dirty.has('log-'+k))S.logs[k]=clone(o)}after('logs',q)},onErr);
+  byType('meas',500).onSnapshot(q=>{syncMap('meas','meas-',q,normMeas);after('meas',q)},onErr);
+  byType('body',500).onSnapshot(q=>{syncMap('body','body-',q,normBody);after('body',q)},onErr);
+  byType('wk',1000,true).onSnapshot(q=>{syncMap('wk','wk-',q,normWk);after('wk',q)},onErr);
+}
 }
 </script>
 </body>
