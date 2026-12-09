@@ -7,13 +7,12 @@ progress calendar, body measurements and profile goals.
 ## Layout
 
 ```
-docs/                    the site (no build step; GitHub Pages serves this folder)
+docs/                    the site (no build step)
   index.html             the whole app: HTML, CSS and JavaScript
-  firebase-config.js     Firebase web app settings (public identifiers, not secrets)
-  vendor/                Firebase JS SDK 13.4.0 compat builds (Apache-2.0)
-firestore.rules          who can read and write what in Firestore
-firebase.json            rules file and local emulator ports
-vercel.json              serves docs/ on Vercel (alternative host)
+  supabase-config.js     Supabase project URL and publishable key (public identifiers, not secrets)
+  .nojekyll              lets GitHub Pages serve the files as they are
+supabase/schema.sql      the docs table and who can read and write what
+vercel.json              serves docs/ on Vercel
 ```
 
 ## Where it runs
@@ -23,13 +22,16 @@ vercel.json              serves docs/ on Vercel (alternative host)
 1. **Inside Claude** (`window.claude` exists): the Claude artifact runtime, with
    `db` (cloud storage under `data/users/<id>`), `user` and `sample` (Claude
    estimates for meals, watch screenshots and nutrition labels).
-2. **On the web** (`firebase-config.js` has an `apiKey`): a sign-in screen, then
-   Firebase Auth and Firestore. Each account keeps its documents under
-   `users/<uid>/docs/<id>`. The username typed at sign-in becomes
-   `<username>@<userDomain>` (`gymapp.example.com`, a reserved domain that never
-   receives mail). There is no sign-up screen: accounts are created in the
-   Firebase console, and `firestore.rules` only lets the listed emails in.
-   The Claude features hide themselves on the web.
+2. **On the web** (`supabase-config.js` has a `url` and `key`): a sign-in screen, then
+   Supabase Auth and one Postgres table, `public.docs`, with one row per document
+   (`user_id`, `id`, `data` as JSON). Row Level Security lets each account read and
+   write only its own rows, and only the emails listed in `public.is_member()`.
+   The app talks to Supabase's REST API with plain `fetch` (no SDK): it reads all of
+   the account's documents at start and again when the app comes back to the screen
+   (at most every 20 s), and saves each change as an upsert. The username typed at sign-in
+   becomes `<username>@<userDomain>` (`gymapp.example.com`, a reserved domain that never
+   receives mail). There is no sign-up screen, and sign-ups are turned off in Supabase:
+   accounts are created in the dashboard. The Claude features hide themselves on the web.
 3. **Otherwise**: `localStorage` in the browser (keys prefixed with `mirutina:`).
 
 ## Data documents
@@ -44,28 +46,33 @@ Every record is one JSON document whose id says what it is:
 - `wk-YYYY-MM-DD-HHMM`: watch activity
 - `foods`: the user's own products
 
-Keep these ids and fields compatible so saved data keeps loading. Firestore does not
-accept arrays nested directly in arrays, so keep lists as arrays of objects.
+Keep these ids and fields compatible so saved data keeps loading. Keep lists as arrays
+of objects, never arrays nested directly in arrays: that is the shape the data has always
+had, and Firestore-style stores refuse nested arrays.
 
 ## Web setup
 
-1. **Firebase** (free Spark plan): create a project, enable Authentication with
-   Email/Password, add the users, create a Firestore database in production mode
-   and paste `firestore.rules` into its Rules tab. Register a Web app and copy its
-   `apiKey`, `authDomain`, `projectId` and `appId` into `docs/firebase-config.js`.
-2. **GitHub Pages**: Settings > Pages > Deploy from a branch > `main`, folder
-   `/docs`. Every push to `main` publishes at `https://hectormeraz.github.io/GymApp/`.
-   (Vercel also works: `vercel.json` serves `docs/`.)
+1. **Supabase** (free plan; a project with no activity for 7 days is paused and is
+   restored from the dashboard):
+   - Create a project. In SQL Editor, run `supabase/schema.sql`.
+   - Authentication > Sign In / Providers: turn off "Allow new users to sign up".
+   - Authentication > Users > Add user > Create new user, with "Auto Confirm User".
+   - Project Settings > API Keys: copy the project URL and the publishable key into
+     `docs/supabase-config.js`.
+2. **Vercel** (free Hobby plan): import this repository. `vercel.json` serves
+   `docs/`; every push to `main` deploys.
+   GitHub Pages also works (Settings > Pages > Deploy from a branch > `main`, folder
+   `/docs`), but for a private repository it needs a paid GitHub plan.
 
-To add a user later: create it in Firebase Authentication as
-`<username>@gymapp.example.com` and add that email to the list in `firestore.rules`.
+To add a user later: create it in Supabase Authentication as
+`<username>@gymapp.example.com`, add that email to `public.is_member()` in
+`supabase/schema.sql` and run the file again in SQL Editor.
 
 ## Local testing
 
 ```sh
-npx firebase-tools emulators:start --project demo-gymapp --only auth,firestore
 python3 -m http.server 5173 --directory docs
 ```
 
-For the emulators, serve a `firebase-config.js` with `emulator: true` and the
-`demo-gymapp` project id.
+With the real `supabase-config.js` this signs in against the real project. Without a
+`url` and `key` the app runs in local mode.

@@ -10,10 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Mi Rutina">
-<script src="firebase-config.js" defer></script>
-<script src="vendor/firebase-app-compat.js" defer></script>
-<script src="vendor/firebase-auth-compat.js" defer></script>
-<script src="vendor/firebase-firestore-compat.js" defer></script>
+<script src="supabase-config.js" defer></script>
 <style>
 /* VOICE everyday: a personal training app, calm, sporty and finished
    IDEA a polished fitness app: grey ground, white cards, a dark summary panel
@@ -1000,7 +997,7 @@ function renderNote(){
   const m=[];
   if(!S.ready&&!S.msg)m.push(['Cargando tu rutina…','']);
   if(S.msg)m.push([S.msg,'err']);
-  if(S.ready&&S.mode==='local')m.push([window.GYM_FB?'Falta configurar el inicio de sesión: por ahora tus datos se guardan solo en este navegador.':'Modo local: tus datos se guardan solo en este navegador. Ábrela desde Claude con tu cuenta para tenerlos en todos tus dispositivos.','']);
+  if(S.ready&&S.mode==='local')m.push([window.GYM_SB?'Falta configurar el inicio de sesión: por ahora tus datos se guardan solo en este navegador.':'Modo local: tus datos se guardan solo en este navegador. Ábrela desde Claude con tu cuenta para tenerlos en todos tus dispositivos.','']);
   if(S.ready&&S.mode==='memory')m.push(['Este navegador no permite guardar: los cambios se perderán al cerrar.','err']);
   if(S.ready&&!S.saved&&S.mode!=='memory'&&S.mode!=='off'&&(S.view==='hoy'||S.view==='rutina'||S.view==='comidas'))m.push(['Plan sugerido con el menú de tu nutrióloga. Puedes cambiar de plan en Rutina y ajustar todo en Rutina y Comidas: se guarda solo.','']);
   $('#note').innerHTML=m.map(([t,c])=>`<p class="note ${c}">${esc(t)}</p>`).join('');
@@ -1655,13 +1652,101 @@ let lt=setTimeout(slow,10000);
   try{id=user?await user.id():null}catch(e){id=null}
   if(db&&id)return startCloud(db,'data/users/'+id);
   if(document.readyState==='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));else await 0;
-  if(fbCfg())return startWeb();
+  if(sbCfg())return startWeb();
   goLocal();
 })();
-/* web version: Firebase Auth signs in, Firestore keeps one private space per account (see firestore.rules) */
-let fbAuth=null,fbDb=null,leaving=false;
-function fbCfg(){const c=window.GYM_FB;return c&&c.apiKey&&window.firebase&&firebase.auth&&firebase.firestore?c:null}
-const userEmail=u=>{u=String(u||'').trim().toLowerCase();return u.includes('@')?u:u+'@'+(window.GYM_FB.userDomain||'gymapp.example.com')};
+/* web version: Supabase Auth signs in and one table keeps one private space per account
+   (see supabase/schema.sql). Plain fetch calls to its REST API, no SDK. */
+let sbAuth=null,sbDb=null,leaving=false;
+function sbCfg(){const c=window.GYM_SB;return c&&c.url&&c.key&&window.fetch?c:null}
+const userEmail=u=>{u=String(u||'').trim().toLowerCase();return u.includes('@')?u:u+'@'+(window.GYM_SB.userDomain||'gymapp.example.com')};
+const sbErr=(code,msg)=>Object.assign(new Error(msg||code),{code});
+const SB_SES='mirutina.session';/* outside the mirutina: prefix that local mode reads */
+/* the session: sign in with a password, keep the tokens in localStorage, refresh the
+   access token shortly before it runs out; the callbacks get {uid,email} or null */
+function sbAuthOf(cfg){
+  const base=cfg.url.replace(/\/+$/,'')+'/auth/v1/',cbs=[];let ses=null,busy=null;
+  const read=()=>{try{const s=JSON.parse(localStorage.getItem(SB_SES)||'null');return s&&s.refresh_token&&s.user&&s.user.id?s:null}catch(e){return null}};
+  const keep=s=>{ses=s;try{if(s)localStorage.setItem(SB_SES,JSON.stringify(s));else localStorage.removeItem(SB_SES)}catch(e){}};
+  const who=()=>ses?{uid:ses.user.id,email:String(ses.user.email||'')}:null;
+  const tell=()=>{const u=who();for(const f of cbs)f(u)};
+  const soon=s=>!s||num(s.expires_at)-60<Date.now()/1000;
+  async function call(path,body,token){
+    const h={apikey:cfg.key,'Content-Type':'application/json'};if(token)h.Authorization='Bearer '+token;
+    let r;try{r=await fetch(base+path,{method:'POST',headers:h,body:JSON.stringify(body||{})})}catch(e){throw sbErr('auth/network-request-failed')}
+    const j=await r.json().catch(()=>({}));if(r.ok)return j;
+    const c=String(j.error_code||j.error||'');
+    throw sbErr(r.status===429||c==='over_request_rate_limit'?'auth/too-many-requests':c==='user_banned'?'auth/user-disabled':r.status>=500?'auth/network-request-failed':'auth/invalid-credential',j.msg||j.error_description||c);
+  }
+  const fromTok=j=>{if(!j||!j.access_token||!j.refresh_token||!j.user||!j.user.id)throw sbErr('auth/network-request-failed');return{access_token:j.access_token,refresh_token:j.refresh_token,expires_at:num(j.expires_at)||Math.floor(Date.now()/1000)+(num(j.expires_in)||3600),user:{id:j.user.id,email:j.user.email}}};
+  function refresh(){
+    return busy||(busy=(async()=>{
+      /* another tab may have refreshed already: its newer tokens are used as they are */
+      const s=read();if(s&&ses&&s.user.id===ses.user.id&&s.refresh_token!==ses.refresh_token&&!soon(s)){ses=s;return}
+      try{keep(fromTok(await call('token?grant_type=refresh_token',{refresh_token:ses.refresh_token})))}
+      catch(e){if(e.code!=='auth/network-request-failed'){keep(null);tell()}throw e}
+    })().finally(()=>{busy=null}));
+  }
+  ses=read();
+  return{
+    onAuthStateChanged(f){cbs.push(f);(async()=>{if(ses&&soon(ses))await refresh().catch(()=>{});f(who())})()},
+    async signInWithEmailAndPassword(email,password){if(!email||!password)throw sbErr('auth/invalid-credential');keep(fromTok(await call('token?grant_type=password',{email,password})));tell()},
+    async signOut(){const t=ses&&ses.access_token;keep(null);if(t)await call('logout?scope=local',{},t).catch(()=>{});tell()},
+    async token(force){if(!ses)throw sbErr('permission-denied');if(force||soon(ses))await refresh();if(!ses)throw sbErr('permission-denied');return ses.access_token},
+    uid:()=>ses?ses.user.id:''
+  };
+}
+/* the part of the Firestore API that startCloud uses, over the docs table: every document of
+   the account is read once, listeners are answered from that copy, and it is read again when
+   the app comes back to the screen (at most every 20 s) so other devices' changes show */
+function sbStoreOf(auth,cfg){
+  const rest=cfg.url.replace(/\/+$/,'')+'/rest/v1/',subs=[],pend=new Set();let docs=null,loading=null,gen=0,last=0;
+  async function req(method,path,body,prefer){
+    for(let i=0;;i++){
+      const h={apikey:cfg.key,Authorization:'Bearer '+await auth.token(i>0),'Content-Type':'application/json'};if(prefer)h.Prefer=prefer;
+      let r;try{r=await fetch(rest+path,{method,headers:h,body:body==null?undefined:JSON.stringify(body)})}catch(e){throw sbErr('unavailable')}
+      if(r.status===401&&i===0)continue;
+      if(r.ok)return r.status===204?null:r.json().catch(()=>null);
+      throw sbErr(r.status===401||r.status===403?'permission-denied':r.status===429?'resource-exhausted':r.status>=500?'unavailable':'invalid-argument');
+    }
+  }
+  async function fetchAll(check){
+    const g=gen,out=new Map();
+    if(check&&await req('POST','rpc/is_member',{})!==true)throw sbErr('permission-denied');
+    for(let from=0;;from+=1000){
+      const rows=await req('GET','docs?select=id,data&order=id&limit=1000&offset='+from);
+      for(const r of rows||[])if(r&&r.data&&typeof r.data==='object')out.set(String(r.id),r.data);
+      if(!rows||rows.length<1000)break;
+    }
+    return{g,out};
+  }
+  const load=()=>docs?Promise.resolve():loading||(loading=fetchAll(true).then(x=>{docs=x.out}).finally(()=>{loading=null}));
+  const docSnap=id=>({id,exists:docs.has(id),data:()=>docs.has(id)?clone(docs.get(id)):undefined,metadata:{fromCache:false}});
+  const typeSnap=t=>{const l=[];for(const [id,d] of docs)if(d.type===t)l.push({id,data:()=>clone(d)});return{docs:l,metadata:{fromCache:false}}};
+  function listen(snap,cb,onErr){
+    const s={snap,cb};subs.push(s);
+    load().then(()=>cb(snap()),e=>{if(onErr)onErr(e)});
+    return()=>{const i=subs.indexOf(s);if(i>=0)subs.splice(i,1)};
+  }
+  async function sync(){
+    if(!docs||loading||pend.size||document.visibilityState!=='visible'||Date.now()-last<20000)return;
+    last=Date.now();
+    try{
+      const x=await (loading=fetchAll(false).finally(()=>{loading=null}));
+      if(x.g!==gen||pend.size)return;/* something was saved meanwhile: this copy may be older */
+      docs=x.out;for(const s of subs)s.cb(s.snap());
+    }catch(e){}
+  }
+  document.addEventListener('visibilitychange',sync);window.addEventListener('online',sync);
+  const track=p=>{gen++;pend.add(p);const done=()=>{pend.delete(p);gen++};p.then(done,done);return p};
+  const doc=id=>({
+    set:data=>track(req('POST','docs?on_conflict=user_id,id',{user_id:auth.uid(),id,data,updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal').then(()=>{if(docs)docs.set(id,clone(data))})),
+    delete:()=>track(req('DELETE','docs?user_id=eq.'+encodeURIComponent(auth.uid())+'&id=eq.'+encodeURIComponent(id),null,'return=minimal').then(()=>{if(docs)docs.delete(id)})),
+    onSnapshot:(cb,onErr)=>listen(()=>docSnap(id),cb,onErr)
+  });
+  /* only where('type','==',x) is needed on the web */
+  return{collection:()=>({doc,where:(f,op,v)=>({onSnapshot:(cb,onErr)=>listen(()=>typeSnap(v),cb,onErr)})}),waitForPendingWrites:()=>Promise.allSettled([...pend])};
+}
 const BAD_LOGIN='Usuario o contraseña incorrectos.';
 const AUTH_ERR={'auth/invalid-credential':BAD_LOGIN,'auth/invalid-login-credentials':BAD_LOGIN,'auth/wrong-password':BAD_LOGIN,'auth/user-not-found':BAD_LOGIN,'auth/invalid-email':BAD_LOGIN,'auth/missing-password':BAD_LOGIN,'auth/user-disabled':'Esta cuenta está desactivada.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos e inténtalo otra vez.','auth/network-request-failed':'Sin conexión. Revisa tu internet e inténtalo otra vez.'};
 function authView(st,err){
@@ -1672,35 +1757,31 @@ function authView(st,err){
   if(st==='form'&&!err)setTimeout(()=>{const u=$('#au');if(u&&!u.value)u.focus()},50);
 }
 function startWeb(){
-  const cfg=fbCfg();
-  try{
-    if(!firebase.apps.length)firebase.initializeApp(cfg);
-    fbAuth=firebase.auth();fbDb=firebase.firestore();
-    if(cfg.emulator){fbAuth.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});fbDb.useEmulator('127.0.0.1',8080)}
-  }catch(e){return goLocal()}
+  const cfg=sbCfg();
+  try{sbAuth=sbAuthOf(cfg);sbDb=sbStoreOf(sbAuth,cfg)}catch(e){return goLocal()}
   S.web=true;clearTimeout(lt);authView('wait');
   let started=false;
-  fbAuth.onAuthStateChanged(u=>{
+  sbAuth.onAuthStateChanged(u=>{
     if(leaving)return;
     if(!u){if(started)return location.reload();return authView('form')}
     S.who=String(u.email||'').split('@')[0];authView('off');
-    if(!started){started=true;lt=setTimeout(slow,10000);startCloud(fbDb,'users/'+u.uid+'/docs')}
+    if(!started){started=true;lt=setTimeout(slow,10000);startCloud(sbDb,'users/'+u.uid+'/docs')}
   });
 }
 $('#fauth').addEventListener('submit',async ev=>{
-  ev.preventDefault();ev.stopPropagation();if(!fbAuth)return;
+  ev.preventDefault();ev.stopPropagation();if(!sbAuth)return;
   const u=$('#au').value.trim(),p=$('#ap').value,b=$('#abtn');
   if(!u||!p)return authView('form','Escribe tu usuario y tu contraseña.');
   b.disabled=true;b.textContent='Entrando…';
-  try{await fbAuth.signInWithEmailAndPassword(userEmail(u),p);$('#ap').value=''}
+  try{await sbAuth.signInWithEmailAndPassword(userEmail(u),p);$('#ap').value=''}
   catch(e){authView('form',AUTH_ERR[e&&e.code]||'No se pudo entrar. Inténtalo otra vez.')}
   finally{b.disabled=false;b.textContent='Entrar'}
 });
 async function logout(btn){
-  if(!fbAuth||leaving)return;leaving=true;if(btn){btn.disabled=true;btn.textContent='Saliendo…'}
+  if(!sbAuth||leaving)return;leaving=true;if(btn){btn.disabled=true;btn.textContent='Saliendo…'}
   const t0=Date.now();while(dirty.size&&Date.now()-t0<4000)await new Promise(r=>setTimeout(r,150));
-  try{await Promise.race([fbDb.waitForPendingWrites(),new Promise(r=>setTimeout(r,3000))])}catch(e){}
-  try{await fbAuth.signOut()}catch(e){}
+  try{await Promise.race([sbDb.waitForPendingWrites(),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+  try{await sbAuth.signOut()}catch(e){}
   location.reload();
 }
 function startCloud(db,path){
@@ -1708,11 +1789,11 @@ function startCloud(db,path){
   const ok={plan:false,logs:false,profile:false,meas:false,body:false,wk:false,foods:false};
   const ready=()=>{if(!S.ready&&Object.values(ok).every(Boolean)){S.ready=true;S.msg='';clearTimeout(lt);render();if(!S.web)importSeed();return true}return false};
   const onErr=e=>{
-    /* web: an account outside firestore.rules is signed out and told so */
-    if(S.web&&!S.ready&&e&&e.code==='permission-denied'){if(!leaving){leaving=true;try{sessionStorage.setItem('mirutina:authmsg','Esta cuenta no tiene acceso a Mi Rutina.')}catch(x){}fbAuth.signOut().catch(()=>{}).then(()=>location.reload())}return}
+    /* web: an account outside the list in supabase/schema.sql is signed out and told so */
+    if(S.web&&!S.ready&&e&&e.code==='permission-denied'){if(!leaving){leaving=true;try{sessionStorage.setItem('mirutina:authmsg','Esta cuenta no tiene acceso a Mi Rutina.')}catch(x){}sbAuth.signOut().catch(()=>{}).then(()=>location.reload())}return}
     clearTimeout(lt);if(!S.ready)S.msg='No se pudo cargar tu información. Cierra y vuelve a abrir la app.';else{S.msg='Se perdió la conexión con tu cuenta. Cierra y vuelve a abrir la app para seguir guardando.';S.mode='off'}render()};
   const after=(key,snap)=>{if(!snap.metadata.fromCache)ok[key]=true;if(!ready())refresh()};
-  /* on the web, a type filter alone (Firestore's automatic index); inside Claude, newest first with a cap */
+  /* on the web, a type filter alone (sbStoreOf answers it from its copy); inside Claude, newest first with a cap */
   const byType=(t,n,newest)=>{const q=col.where('type','==',t);return S.web?q:newest?q.orderBy('date','desc').limit(n):q.limit(n)};
   const syncMap=(map,prefix,q,norm)=>{const m={};for(const ds of q.docs){if(dirty.has(ds.id))continue;const o=ds.data();if(o)m[ds.id]=norm(o)}for(const did of dirty){if(did.startsWith(prefix)&&S[map][did])m[did]=S[map][did]}S[map]=m};
   col.doc('plan').onSnapshot(snap=>{if(!dirty.has('plan')&&snap.exists){S.plan=normalize(clone(snap.data()));S.saved=true}after('plan',snap)},onErr);
