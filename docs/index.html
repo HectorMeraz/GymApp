@@ -745,17 +745,23 @@ const fxLabel=e=>FOCUS[e.fx]?FOCUS[e.fx].label:'Sin enfoque';
 const whyHtml=e=>{const F=FOCUS[e.fx];return F?`<b>Para qué:</b> ${esc(F.why)}`:'Elige el enfoque para ver para qué sirve y poder cambiarlo por otro.'};
 
 /* saving: one write at a time, bursts coalesced per document; null data deletes */
-const T={},busy={},again={},dirty=new Set();let chain=Promise.resolve();
-function save(id,get){dirty.add(id);clearTimeout(T[id]);T[id]=setTimeout(()=>{T[id]=null;flush(id,get)},450)}
-async function flush(id,get){
+const T={},G={},busy={},again={},dirty=new Set();let chain=Promise.resolve();
+/* on the web the big documents (plan, foods) wait longer while typing, to send them fewer times */
+function save(id,get){dirty.add(id);G[id]=get;clearTimeout(T[id]);T[id]=setTimeout(()=>{T[id]=null;flush(id,get)},S.web&&(id==='plan'||id==='foods')?1500:450)}
+/* web: leaving the screen sends what is still waiting, since the phone may pause the app there */
+function flushAll(){for(const id of Object.keys(T))if(T[id]){clearTimeout(T[id]);T[id]=null;flush(id,G[id],true)}}
+document.addEventListener('visibilitychange',()=>{if(S.web&&document.visibilityState==='hidden')flushAll()});
+window.addEventListener('pagehide',()=>{if(S.web)flushAll()});
+async function flush(id,get,now){
   if(busy[id]){again[id]=get;return}
   busy[id]=true;
-  try{const v=get();await write(id,v==null?null:clone(v))}catch(e){fail(e)}
+  try{const v=get();await write(id,v==null?null:clone(v),now)}catch(e){fail(e)}
   busy[id]=false;
   if(again[id]){const g=again[id];again[id]=null;return flush(id,g)}
   if(!T[id])dirty.delete(id);
 }
-function write(id,data){const p=chain.then(()=>rawWrite(id,data));chain=p.catch(()=>{});return p}
+/* `now`: leaving the screen, each document goes at once instead of waiting its turn */
+function write(id,data,now){if(now)return rawWrite(id,data);const p=chain.then(()=>rawWrite(id,data));chain=p.catch(()=>{});return p}
 async function rawWrite(id,data){
   if(S.mode==='cloud'){
     const ref=col.doc(id),go=()=>data===null?ref.delete():ref.set(data);
@@ -954,6 +960,17 @@ function timeHtml(){
   const row=x=>`<div class="ta"><b>${esc(x.n.charAt(0).toUpperCase()+x.n.slice(1))}</b><span class="tv">${hmTxt(x.s)}</span><small>${since(x.f,x.c)}</small><span class="bar" aria-hidden="true"><i style="width:${(x.s/mx*100).toFixed(1)}%"></i></span></div>`;
   return head+`<div class="list"><div class="ta tat"><b>Total</b><span class="tv">${hmTxt(tot)}</span><small>${since(first,n)}</small></div>${L.map(row).join('')}</div>`;
 }
+/* the personal-data fields, in Perfil (ids pf-*) and in the first-time form on the web (ob-*); both save as you type */
+function pfFields(pre){
+  const P=S.profile,fld=(k,label,attrs,w2)=>`<label${w2?' class="w2"':''}>${label}<input id="${pre}-${k}" data-f="pf" data-p="${k}" value="${esc(P[k])}" ${attrs}${dis()}></label>`;
+  return `<div class="fg">${fld('name','Nombre','autocomplete="name"',true)}${fld('age','Edad','inputmode="numeric"')}${fld('height','Estatura (m)','inputmode="decimal" placeholder="1.76"')}<label>Complexión<select id="${pre}-frame" data-f="pf" data-p="frame"${dis()}>${['','Pequeña','Mediana','Grande'].map(o=>`<option value="${o}"${P.frame===o?' selected':''}>${o||'Elegir…'}</option>`).join('')}</select></label>${fld('goalWeight','Peso meta (kg)','inputmode="decimal"')}${fld('fatMin','% grasa meta mínimo','inputmode="decimal"')}${fld('fatMax','% grasa meta máximo','inputmode="decimal"')}${fld('muscleGoal','% músculo meta','inputmode="decimal"')}</div>`;
+}
+/* web: an account that opens the app with no personal data gets that form right away, once per device */
+function welcome(){
+  const P=S.profile;if(['name','age','height'].some(k=>String(P[k]||'').trim())||!$('#sheet').hidden)return;
+  try{const k='mirutina.welcome.'+sbAuth.uid();if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){return}
+  openSheet(`<p class="eyebrow">Empecemos</p><h2>Tus datos</h2><p class="hint">Con tu estatura y tus metas, la app calcula tu rango de peso saludable y tu avance. Se guardan solos y puedes cambiarlos cuando quieras en Perfil.</p>${pfFields('ob')}<div class="row2"><button class="b1" data-act="ob-done">Listo</button><button class="b2" data-act="ob-done">Después</button></div>`);
+}
 function vPer(){
   const P=S.profile,ms=measList(),first=ms[0],last=ms[ms.length-1],hm=heightM();let h='';
   if(last){
@@ -964,8 +981,7 @@ function vPer(){
   }else h+=`<div class="sh"><h2>Mediciones</h2></div><p class="empty">Aún no hay mediciones. Agrega la última que te hicieron para empezar a ver tu avance.</p>`;
   h+=`<button class="btn" data-act="new-meas"${dis()}>${ICON.plus}Nueva medición</button>`;
   h+=timeHtml();
-  const fld=(k,label,attrs,w2)=>`<label${w2?' class="w2"':''}>${label}<input id="pf-${k}" data-f="pf" data-p="${k}" value="${esc(P[k])}" ${attrs}${dis()}></label>`;
-  h+=`<div class="sh"><h2>Mis datos</h2></div><div class="card"><div class="fg">${fld('name','Nombre','autocomplete="name"',true)}${fld('age','Edad','inputmode="numeric"')}${fld('height','Estatura (m)','inputmode="decimal" placeholder="1.76"')}<label>Complexión<select id="pf-frame" data-f="pf" data-p="frame"${dis()}>${['','Pequeña','Mediana','Grande'].map(o=>`<option value="${o}"${P.frame===o?' selected':''}>${o||'Elegir…'}</option>`).join('')}</select></label>${fld('goalWeight','Peso meta (kg)','inputmode="decimal"')}${fld('fatMin','% grasa meta mínimo','inputmode="decimal"')}${fld('fatMax','% grasa meta máximo','inputmode="decimal"')}${fld('muscleGoal','% músculo meta','inputmode="decimal"')}</div><p class="hint" style="margin-bottom:0">${hm?`Rango de peso saludable para tu estatura: ${f1(18.5*hm*hm)}–${f1(24.9*hm*hm)} kg (IMC 18.5 a 24.9).`:'Agrega tu estatura para calcular tu IMC y tu rango de peso saludable.'}</p></div>`;
+  h+=`<div class="sh"><h2>Mis datos</h2></div><div class="card">${pfFields('pf')}<p class="hint" style="margin-bottom:0">${hm?`Rango de peso saludable para tu estatura: ${f1(18.5*hm*hm)}–${f1(24.9*hm*hm)} kg (IMC 18.5 a 24.9).`:'Agrega tu estatura para calcular tu IMC y tu rango de peso saludable.'}</p></div>`;
   h+=bodyHtml();
   /* web: the signed-in account and sign-out, last on the page */
   if(S.web&&S.who)h+=`<div class="sh"><h2>Cuenta</h2></div><div class="card acct"><div><b>${esc(S.who)}</b><small>Sesión iniciada</small></div><button class="b2" data-act="logout">Cerrar sesión</button></div>`;
@@ -1541,6 +1557,7 @@ document.addEventListener('click',ev=>{
   if(a==='metric'){S.metric=d.k;return renderMain()}
   if(a==='cal'){S.calM=Math.max(-24,Math.min(0,(S.calM||0)+(+d.v||0)));return renderMain()}
   if(a==='sheet-close')return closeSheet();
+  if(a==='ob-done'){closeSheet();return render()}
   if(a==='undo')return undo();
   if(a==='pd-cancel'){const s=S.psh;S.psh=null;if(s&&s.back==='meal'&&S.msh){S.msh.ls=null;S.msh.step='food';return renderMeal()}return closeSheet()}
   if(a==='pd-stop'){if(ctl){ctl.abort();ctl=null}const s=S.psh;if(s){s.step='form';renderProd()}return}
@@ -1709,31 +1726,100 @@ function sbAuthOf(cfg){
     uid:()=>ses?ses.user.id:''
   };
 }
-/* the part of the Firestore API that startCloud uses, over the docs table: every document of
-   the account is read once, listeners are answered from that copy, and it is read again when
-   the app comes back to the screen (at most every 20 s) so other devices' changes show */
+/* the part of the Firestore API that startCloud uses, over the docs table. To spare mobile data,
+   every document is also kept in localStorage with its updated_at: on opening and on coming back
+   to the screen (at most every 20 s) one row and the document count say whether anything changed,
+   and only then the list of ids and times is read and just the changed documents downloaded.
+   At least once an hour that list is read anyway, in case another device's clock runs behind. */
 function sbStoreOf(auth,cfg){
-  const rest=cfg.url.replace(/\/+$/,'')+'/rest/v1/',subs=[],pend=new Set();let docs=null,loading=null,gen=0,last=0;
-  async function req(method,path,body,prefer){
+  const rest=cfg.url.replace(/\/+$/,'')+'/rest/v1/',subs=[],pend=new Set(),FULL_EVERY=3600000;
+  let docs=null,ver=new Map(),loading=null,gen=0,last=0,full=0,noCache=false;
+  /* Postgres times read by hand (Safari is strict about date formats): 2026-12-10T00:15:23.049123+00:00 -> ms */
+  const msOf=t=>{const m=/^(\d{4})-(\d\d)-(\d\d)[T ](\d\d):(\d\d):(\d\d)(?:\.(\d+))?(Z|([+-])(\d\d):?(\d\d))?$/.exec(String(t||''));if(!m){const n=Date.parse(t);return isFinite(n)?n:0}let v=Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+m[6],+((m[7]||'')+'000').slice(0,3));if(m[9])v-=(m[9]==='-'?-1:1)*(m[10]*60+ +m[11])*60000;return v};
+  const CP=()=>'mirutina.c1.'+auth.uid()+'.',CM=()=>'mirutina.c1m.'+auth.uid();
+  function cacheRead(){
+    const out=new Map();
+    try{
+      const p=CP();
+      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k||!k.startsWith(p))continue;const x=JSON.parse(localStorage.getItem(k));if(Array.isArray(x)&&x[1]&&typeof x[1]==='object')out.set(k.slice(p.length),[num(x[0]),x[1]])}
+      full=num(JSON.parse(localStorage.getItem(CM())||'{}').full);
+    }catch(e){out.clear()}
+    return out;
+  }
+  /* the phone's storage full: the copy is dropped and the app reads everything, as before */
+  function cachePut(id,ms,data){if(noCache)return;try{localStorage.setItem(CP()+id,JSON.stringify([ms,data]))}catch(e){noCache=true;forget()}}
+  function cacheDel(id){try{localStorage.removeItem(CP()+id)}catch(e){}}
+  function cacheMeta(){if(noCache)return;try{localStorage.setItem(CM(),JSON.stringify({full}))}catch(e){}}
+  async function req(method,path,body,prefer,withCount){
     for(let i=0;;i++){
       const h={apikey:cfg.key,Authorization:'Bearer '+await auth.token(i>0),'Content-Type':'application/json'};if(prefer)h.Prefer=prefer;
-      let r;try{r=await fetch(rest+path,{method,headers:h,body:body==null?undefined:JSON.stringify(body)})}catch(e){throw sbErr('unavailable')}
+      /* keepalive lets a save finish when the page closes right after it (browsers allow it up to 64 KB) */
+      const b=body==null?undefined:JSON.stringify(body);
+      let r;try{r=await fetch(rest+path,{method,headers:h,body:b,keepalive:method!=='GET'&&(!b||b.length<60000)})}catch(e){throw sbErr('unavailable')}
       if(r.status===401&&i===0)continue;
-      if(r.ok)return r.status===204?null:r.json().catch(()=>null);
+      if(r.ok){
+        const j=r.status===204?null:await r.json().catch(()=>null);
+        if(!withCount)return j;
+        const m=/\/(\d+)$/.exec(r.headers.get('Content-Range')||'');
+        if(!m)throw sbErr('unavailable');
+        return{rows:j||[],total:+m[1]};
+      }
       throw sbErr(r.status===401||r.status===403?'permission-denied':r.status===429?'resource-exhausted':r.status>=500?'unavailable':'invalid-argument');
     }
   }
-  async function fetchAll(check){
-    const g=gen,out=new Map();
-    if(check&&await req('POST','rpc/is_member',{})!==true)throw sbErr('permission-denied');
-    for(let from=0;;from+=1000){
-      const rows=await req('GET','docs?select=id,data&order=id&limit=1000&offset='+from);
-      for(const r of rows||[])if(r&&r.data&&typeof r.data==='object')out.set(String(r.id),r.data);
-      if(!rows||rows.length<1000)break;
-    }
-    return{g,out};
+  async function pages(sel){
+    const out=[];
+    for(let from=0;;from+=1000){const rows=await req('GET','docs?select='+sel+'&order=id&limit=1000&offset='+from);for(const r of rows||[])if(r&&r.id!=null)out.push(r);if(!rows||rows.length<1000)break}
+    return out;
   }
-  const load=()=>docs?Promise.resolve():loading||(loading=fetchAll(true).then(x=>{docs=x.out}).finally(()=>{loading=null}));
+  const keepRow=(m,r)=>{if(r&&r.data&&typeof r.data==='object')m.set(String(r.id),[msOf(r.updated_at),r.data])};
+  async function byIds(ids){
+    const m=new Map();
+    for(let i=0;i<ids.length;i+=80){
+      const list=ids.slice(i,i+80).map(x=>'"'+x.replace(/["\\]/g,'\\$&')+'"').join(',');
+      for(const r of await req('GET','docs?select=id,data,updated_at&id=in.'+encodeURIComponent('('+list+')'))||[])keepRow(m,r);
+    }
+    return m;
+  }
+  /* what the server holds now, as id -> [updated_at ms, data], reusing what `have` already has */
+  async function diff(have,total){
+    if(total>2*have.size){const out=new Map();for(const r of await pages('id,data,updated_at'))keepRow(out,r);full=Date.now();return out}/* mostly new: no use listing first */
+    const vs=await pages('id,updated_at'),need=[];
+    for(const r of vs){const h=have.get(String(r.id));if(!h||h[0]!==msOf(r.updated_at))need.push(String(r.id))}
+    let got;
+    if(need.length>vs.length/2){got=new Map();for(const r of await pages('id,data,updated_at'))keepRow(got,r)}
+    else got=await byIds(need);
+    const out=new Map();
+    for(const r of vs){const id=String(r.id),x=got.get(id)||have.get(id);if(x)out.set(id,x)}
+    full=Date.now();
+    return out;
+  }
+  /* null when one row and the count show nothing changed since `have` */
+  async function changes(have){
+    const {rows,total}=await req('GET','docs?select=id,updated_at&order=updated_at.desc,id.desc&limit=1',null,'count=exact',true);
+    const top=rows[0],h=top&&have.get(String(top.id));
+    if(total===have.size&&(!total||(h&&h[0]===msOf(top.updated_at)))&&Date.now()-full<FULL_EVERY)return null;
+    return diff(have,total);
+  }
+  /* takes a server copy: memory, versions and the localStorage copy follow it */
+  function take(out){
+    const old=ver;docs=new Map();ver=new Map();
+    for(const [id,[ms,d]] of out){docs.set(id,d);ver.set(id,ms);if(old.get(id)!==ms||!cached.has(id))cachePut(id,ms,d)}
+    for(const id of old.keys())if(!out.has(id))cacheDel(id);
+    for(const id of cached)if(!out.has(id))cacheDel(id);
+    cached=new Set(out.keys());cacheMeta();last=Date.now();
+  }
+  let cached=new Set();
+  async function first(){
+    if(await req('POST','rpc/is_member',{})!==true)throw sbErr('permission-denied');
+    const have=cacheRead();cached=new Set(have.keys());
+    let out;
+    if(have.size)out=await changes(have)||have;
+    else{out=new Map();for(const r of await pages('id,data,updated_at'))keepRow(out,r);full=Date.now()}
+    ver=new Map([...have].map(([id,x])=>[id,x[0]]));/* so take() rewrites only what changed */
+    take(out);
+  }
+  const load=()=>docs?Promise.resolve():loading||(loading=first().finally(()=>{loading=null}));
   const docSnap=id=>({id,exists:docs.has(id),data:()=>docs.has(id)?clone(docs.get(id)):undefined,metadata:{fromCache:false}});
   const typeSnap=t=>{const l=[];for(const [id,d] of docs)if(d.type===t)l.push({id,data:()=>clone(d)});return{docs:l,metadata:{fromCache:false}}};
   function listen(snap,cb,onErr){
@@ -1745,20 +1831,26 @@ function sbStoreOf(auth,cfg){
     if(!docs||loading||pend.size||document.visibilityState!=='visible'||Date.now()-last<20000)return;
     last=Date.now();
     try{
-      const x=await (loading=fetchAll(false).finally(()=>{loading=null}));
-      if(x.g!==gen||pend.size)return;/* something was saved meanwhile: this copy may be older */
-      docs=x.out;for(const s of subs)s.cb(s.snap());
+      const g=gen,have=new Map();for(const [id,d] of docs)have.set(id,[ver.get(id)||0,d]);
+      const out=await (loading=changes(have).finally(()=>{loading=null}));
+      if(!out)return;
+      if(g!==gen||pend.size)return;/* something was saved meanwhile: this copy may be older */
+      take(out);for(const s of subs)s.cb(s.snap());
     }catch(e){}
   }
   document.addEventListener('visibilitychange',sync);window.addEventListener('online',sync);
   const track=p=>{gen++;pend.add(p);const done=()=>{pend.delete(p);gen++};p.then(done,done);return p};
+  /* a save is stamped after every version this device knows, so a clock running behind still moves the newest row */
+  const stamp=()=>{let m=Date.now();for(const v of ver.values())if(v>=m)m=v+1;return m};
   const doc=id=>({
-    set:data=>track(req('POST','docs?on_conflict=user_id,id',{user_id:auth.uid(),id,data,updated_at:new Date().toISOString()},'resolution=merge-duplicates,return=minimal').then(()=>{if(docs)docs.set(id,clone(data))})),
-    delete:()=>track(req('DELETE','docs?user_id=eq.'+encodeURIComponent(auth.uid())+'&id=eq.'+encodeURIComponent(id),null,'return=minimal').then(()=>{if(docs)docs.delete(id)})),
+    set:data=>{const ms=stamp();return track(req('POST','docs?on_conflict=user_id,id',{user_id:auth.uid(),id,data,updated_at:new Date(ms).toISOString()},'resolution=merge-duplicates,return=minimal').then(()=>{if(docs){docs.set(id,clone(data));ver.set(id,ms);cachePut(id,ms,data);cached.add(id)}}))},
+    delete:()=>track(req('DELETE','docs?user_id=eq.'+encodeURIComponent(auth.uid())+'&id=eq.'+encodeURIComponent(id),null,'return=minimal').then(()=>{if(docs){docs.delete(id);ver.delete(id);cacheDel(id);cached.delete(id)}})),
     onSnapshot:(cb,onErr)=>listen(()=>docSnap(id),cb,onErr)
   });
+  /* signing out leaves none of the account's documents on this device */
+  function forget(){try{const p=CP(),ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(p))ks.push(k)}for(const k of ks)localStorage.removeItem(k);localStorage.removeItem(CM())}catch(e){}}
   /* only where('type','==',x) is needed on the web */
-  return{collection:()=>({doc,where:(f,op,v)=>({onSnapshot:(cb,onErr)=>listen(()=>typeSnap(v),cb,onErr)})}),waitForPendingWrites:()=>Promise.allSettled([...pend])};
+  return{collection:()=>({doc,where:(f,op,v)=>({onSnapshot:(cb,onErr)=>listen(()=>typeSnap(v),cb,onErr)})}),waitForPendingWrites:()=>Promise.allSettled([...pend]),forget};
 }
 const BAD_LOGIN='Usuario o contraseña incorrectos.';
 const AUTH_ERR={'auth/invalid-credential':BAD_LOGIN,'auth/invalid-login-credentials':BAD_LOGIN,'auth/wrong-password':BAD_LOGIN,'auth/user-not-found':BAD_LOGIN,'auth/invalid-email':BAD_LOGIN,'auth/missing-password':BAD_LOGIN,'auth/user-disabled':'Esta cuenta está desactivada.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos e inténtalo otra vez.','auth/network-request-failed':'Sin conexión. Revisa tu internet e inténtalo otra vez.'};
@@ -1799,13 +1891,14 @@ async function logout(btn){
   if(!sbAuth||leaving)return;leaving=true;if(btn){btn.disabled=true;btn.textContent='Saliendo…'}
   const t0=Date.now();while(dirty.size&&Date.now()-t0<4000)await new Promise(r=>setTimeout(r,150));
   try{await Promise.race([sbDb.waitForPendingWrites(),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+  try{sbDb.forget()}catch(e){}
   try{await sbAuth.signOut()}catch(e){}
   location.reload();
 }
 function startCloud(db,path){
   dbRef=db;col=db.collection(path);S.mode='cloud';
   const ok={plan:false,logs:false,profile:false,meas:false,body:false,wk:false,foods:false};
-  const ready=()=>{if(!S.ready&&Object.values(ok).every(Boolean)){S.ready=true;S.msg='';clearTimeout(lt);render();if(!S.web)importSeed();return true}return false};
+  const ready=()=>{if(!S.ready&&Object.values(ok).every(Boolean)){S.ready=true;S.msg='';clearTimeout(lt);render();if(S.web)welcome();else importSeed();return true}return false};
   const onErr=e=>{
     /* web: an account outside the list in supabase/schema.sql is signed out and told so */
     if(S.web&&!S.ready&&e&&e.code==='permission-denied'){if(!leaving){leaving=true;try{sessionStorage.setItem('mirutina:authmsg','Esta cuenta no tiene acceso a Mi Rutina.')}catch(x){}sbAuth.signOut().catch(()=>{}).then(()=>location.reload())}return}

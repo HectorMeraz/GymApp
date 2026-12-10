@@ -30,9 +30,16 @@ tools/make_icon.py       redraws the icons: python tools/make_icon.py docs
    Supabase Auth and one Postgres table, `public.docs`, with one row per document
    (`user_id`, `id`, `data` as JSON). Row Level Security lets each account read and
    write only its own rows, and only the emails listed in `public.is_member()`.
-   The app talks to Supabase's REST API with plain `fetch` (no SDK): it reads all of
-   the account's documents at start and again when the app comes back to the screen
-   (at most every 20 s), and saves each change as an upsert. The username typed at sign-in
+   The app talks to Supabase's REST API with plain `fetch` (no SDK) and saves each change
+   as an upsert. To spare mobile data it keeps a copy of the documents in `localStorage`
+   (`mirutina.c1.<user id>.<doc id>`, with each row's `updated_at`): at start and when
+   the app comes back to the screen (at most every 20 s) it asks for the newest row and
+   the row count, and only if those differ (or an hour has passed) it reads the list of
+   ids and times and downloads just the documents that changed. Signing out deletes the
+   copy. Saves wait 450 ms after the last keystroke (1.5 s for `plan` and `foods`) and are
+   sent at once when the app leaves the screen. The first time an account opens the app
+   with no name, age or height, the personal-data form opens by itself (once per device).
+   The username typed at sign-in
    becomes `<username>@<userDomain>` (`gymapp.example.com`, a reserved domain that never
    receives mail). There is no sign-up screen, and sign-ups are turned off in Supabase:
    accounts are created in the dashboard. The Claude features hide themselves on the web.
