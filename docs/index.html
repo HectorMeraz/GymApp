@@ -404,6 +404,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 .obx{margin:14px 0 0;font-size:14px;color:var(--mu);text-align:center}
 .obx .lnk{min-height:36px;margin-left:4px}
 .sbox{background:var(--card);width:100%;max-width:720px;max-height:90vh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;border-radius:24px 24px 0 0;padding:10px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
+.sbox:focus{outline:none}
 .sbox::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--ln);margin:0 auto 16px}
 .sbox h2{font-size:22px;font-weight:600;letter-spacing:-.025em;line-height:1.2;margin:0 0 6px;text-wrap:balance}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
@@ -441,7 +442,7 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 <main id="main" class="wrap"></main>
 <nav class="tabs" aria-label="Secciones"><div id="tabs" class="wrap tb"></div></nav>
 <div id="toast" class="toast" role="status" hidden></div>
-<div id="sheet" class="sheet" hidden><div class="sbox" id="sbox" role="dialog" aria-modal="true"></div></div>
+<div id="sheet" class="sheet" hidden><div class="sbox" id="sbox" role="dialog" aria-modal="true" tabindex="-1"></div></div>
 <input type="file" id="fimg" accept="image/png,image/jpeg,image/webp" multiple hidden>
 <input type="file" id="ffile" multiple hidden>
 <input type="file" id="flab" accept="image/*" multiple hidden>
@@ -1072,7 +1073,7 @@ function undo(){
   S.undo=null;$('#toast').hidden=true;render();
 }
 let lastFocus=null;
-function openSheet(html){const sh=$('#sheet'),b=$('#sbox');if(sh.hidden)lastFocus=document.activeElement;b.innerHTML=html;sh.hidden=false;document.body.style.overflow='hidden';b.scrollTop=0;const f=b.querySelector('input:not([data-nf]),select,textarea:not([data-nf]),button:not([data-nf])');if(f)f.focus({preventScroll:true})}
+function openSheet(html){const sh=$('#sheet'),b=$('#sbox');if(sh.hidden)lastFocus=document.activeElement;b.innerHTML=html;sh.hidden=false;document.body.style.overflow='hidden';b.scrollTop=0;/* on a touch screen focusing a field pops up its calendar or keyboard, so the sheet itself takes the focus */const f=matchMedia('(pointer:coarse)').matches?b:b.querySelector('input:not([data-nf]),select,textarea:not([data-nf]),button:not([data-nf])');if(f)f.focus({preventScroll:true})}
 function openPlans(){
   S.pb=null;
   const cur=S.plan.rec,same=tplOf(cur)&&sameDays(tplOf(cur).days,S.plan.days);
@@ -1351,7 +1352,7 @@ function wkForm(w){
 }
 function measForm(m){
   const e=m||{date:today()},v=k=>e[k]?esc(e[k]):'',fl=(k,l,ph)=>`<label>${l}<input name="${k}" inputmode="decimal" value="${v(k)}"${ph?` placeholder="${ph}"`:''}></label>`;
-  openSheet(`<h2>${m?'Editar medición':'Nueva medición'}</h2><p class="hint">Solo el peso es obligatorio. Si ya hay una medición en esa fecha, se reemplaza.</p><form id="fms" data-id="${m?esc('meas-'+m.date):''}"><div class="fg"><label>Fecha<input type="date" name="date" value="${esc(e.date)}" required></label>${fl('weight','Peso (kg)')}${fl('fat','% grasa')}${fl('muscle','% músculo')}${fl('bone','% masa ósea')}${fl('residual','% residual')}${fl('icc','ICC (cintura/cadera)')}${fl('excess','Excedente de grasa (kg)')}${fl('waist','Cintura (cm)')}${fl('hip','Cadera (cm)')}<label class="w2">Nota<input name="note" value="${esc(e.note||'')}" placeholder="Ej. medición en el gym"></label></div><p class="ferr" id="ferr" hidden></p><div class="row"><button class="b1" type="submit">Guardar</button>${m?`<button class="b2 dl" type="button" data-act="del-meas" data-id="${esc('meas-'+m.date)}">Eliminar</button>`:''}<button class="b2" type="button" data-act="sheet-close">Cancelar</button></div></form>`);
+  openSheet(`<h2>${m?'Editar medición':'Nueva medición'}</h2><form id="fms" data-id="${m?esc('meas-'+m.date):''}"><div class="fg"><label>Fecha<input type="date" name="date" value="${esc(e.date)}" required></label>${fl('weight','Peso (kg)')}${fl('fat','% grasa')}${fl('muscle','% músculo')}${fl('bone','% masa ósea')}${fl('residual','% residual')}${fl('icc','ICC (cintura/cadera)')}${fl('excess','Excedente de grasa (kg)')}${fl('waist','Cintura (cm)')}${fl('hip','Cadera (cm)')}</div><p class="ferr" id="ferr" hidden></p><div class="row"><button class="b1" type="submit">Guardar</button>${m?`<button class="b2 dl" type="button" data-act="del-meas" data-id="${esc('meas-'+m.date)}">Eliminar</button>`:''}<button class="b2" type="button" data-act="sheet-close">Cancelar</button></div></form>`);
 }
 function editAsk(kind,id){
   const m=kind==='meas'?S.meas[id]:S.body[id];if(!m)return;
@@ -1674,7 +1675,8 @@ document.addEventListener('submit',ev=>{
     return;
   }
   if(f.id==='fms'){
-    const m=normMeas(Object.fromEntries(['date','note',...MF].map(k=>[k,g(k)])));
+    /* the form no longer asks for a note; one saved earlier stays with its measurement */
+    const prev=S.meas[f.dataset.id],m=normMeas({...Object.fromEntries(MF.map(k=>[k,g(k)])),date:g('date'),note:prev?prev.note:''});
     if(!isKey(m.date))return ferr('Elige la fecha.');
     if(!(m.weight>0))return ferr('Pon tu peso.');
     if(!m.icc&&m.waist&&m.hip)m.icc=Math.round(m.waist/m.hip*100)/100;
