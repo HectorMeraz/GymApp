@@ -1041,7 +1041,13 @@ function openBuild(){
   openSheet(`<p class="eyebrow">Planes</p><h2>Crea tu plan</h2><p class="hint">Elige qué haces cada día. Después, en Rutina, puedes cambiar ejercicios, series y pesos.</p><label class="lb" for="pb-name">Nombre del plan</label><input id="pb-name" data-nf maxlength="40" value="${esc(s.name)}" placeholder="Mi plan" autocomplete="off"><div class="pbl">${ORDER.map(d=>`<label class="pbr"><span>${DAYS[d]}</span><select data-pb="${d}" aria-label="${DAYS[d]}">${opts(d)}</select></label>`).join('')}</div><div class="pbp" id="pbp">${pbPrev(pbDays())}</div><div class="row"><button class="b1" data-act="pb-save"${dis()}>Guardar plan</button><button class="b2" data-act="plans">Volver</button></div>`);
 }
 function closeSheet(){S.pb=null;S.msh=null;S.psh=null;if(ctl){ctl.abort();ctl=null}$('#sheet').hidden=true;$('#sbox').innerHTML='';document.body.style.overflow='';S.pending=null;S.swp=null;if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
-function go(v,wd){closeSheet();if(wd!=null&&wd!=='')S.edit=+wd;if(location.hash.slice(1)===v){S.view=v;render()}else location.hash=v;window.scrollTo(0,0)}
+function go(v,wd){
+  closeSheet();if(wd!=null&&wd!=='')S.edit=+wd;
+  /* on the web the address stays clean: the view goes in the history state instead of #hoy */
+  if(S.web){if(S.view!==v){S.view=v;history.pushState({v},'',location.pathname+location.search)}render()}
+  else if(location.hash.slice(1)===v){S.view=v;render()}else location.hash=v;
+  window.scrollTo(0,0);
+}
 function move(list,id,dir){const i=list.findIndex(x=>x.id===id),j=i+dir;if(i<0||j<0||j>=list.length)return;[list[i],list[j]]=[list[j],list[i]];mutPlan();render()}
 
 /* guided swap: why you can't do it (and where it hurts), then only the same-focus options that fit */
@@ -1609,6 +1615,7 @@ document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset&
 document.addEventListener('focusout',ev=>{const t=ev.target;if(!t.dataset||t.dataset.mq==null||!S.msh)return;const x=S.msh.items[+t.dataset.mq];if(x){t.value=x.q>0?fmtIn(x.q):'';t.classList.remove('bad')}});
 document.addEventListener('focusout',()=>{if(!deferred)return;setTimeout(()=>{const a=document.activeElement;if(a&&a.matches('input,select,textarea')&&a.closest('#main'))return;render()},0)});
 window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(!$('#sheet').hidden)closeSheet();S.view=VIEWS.includes(v)?v:'hoy';render();window.scrollTo(0,0)});
+window.addEventListener('popstate',ev=>{if(!S.web||location.hash)return;const v=ev.state&&ev.state.v;if(!$('#sheet').hidden)closeSheet();S.view=VIEWS.includes(v)?v:'hoy';render();window.scrollTo(0,0)});
 document.addEventListener('visibilitychange',()=>{const t=today();if(document.visibilityState==='visible'&&t!==lastToday){if(S.day===lastToday)S.day=t;lastToday=t;render()}});
 
 function goLocal(){
@@ -1760,7 +1767,12 @@ function authView(st,err){
 function startWeb(){
   const cfg=sbCfg();
   try{sbAuth=sbAuthOf(cfg);sbDb=sbStoreOf(sbAuth,cfg)}catch(e){return goLocal()}
-  S.web=true;clearTimeout(lt);authView('wait');
+  S.web=true;clearTimeout(lt);
+  /* clean address: a view given as #rutina, or kept in the history state across a reload, is used and the # dropped */
+  const hv=location.hash.slice(1),sv=history.state&&history.state.v;
+  if(VIEWS.includes(hv))S.view=hv;else if(VIEWS.includes(sv))S.view=sv;
+  history.replaceState({v:S.view},'',location.pathname+location.search);render();
+  authView('wait');
   let started=false;
   sbAuth.onAuthStateChanged(u=>{
     if(leaving)return;
