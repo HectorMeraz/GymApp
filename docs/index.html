@@ -989,12 +989,14 @@ function pfFields(pre){
 }
 /* web: name, date of birth, weight and height are required; until an account has all four, the app opens
    on this form and it cannot be closed (S.lock), only filled in or left by signing out */
-const lastWeight=()=>{let b=null;for(const m of Object.values(S.meas))if(m.weight>0&&(!b||m.date>b.date))b=m;return b?b.weight:0};
-const needsData=()=>{const P=S.profile;return !String(P.name||'').trim()||!isKey(P.birth||'')||!(num(P.height)>0)||!lastWeight()};
+const lastMeas=()=>{let b=null;for(const m of Object.values(S.meas))if(m.weight>0&&(!b||m.date>b.date))b=m;return b};
+const needsData=()=>{const P=S.profile;return !String(P.name||'').trim()||!isKey(P.birth||'')||!(num(P.height)>0)||!lastMeas()};
 function welcome(){
   if(S.lock||!needsData()||!canWrite())return;
-  const P=S.profile,w=lastWeight();S.lock=true;
-  openSheet(`<p class="eyebrow">Empecemos</p><h2>Tus datos</h2><p class="hint">Necesitamos estos cuatro datos para empezar. Con ellos la app calcula tu edad, tu rango de peso saludable y tu avance. Puedes cambiarlos cuando quieras en Perfil.</p><form id="fob" novalidate><div class="fg"><label class="w2">Nombre<input name="name" autocomplete="name" maxlength="60" value="${esc(P.name)}" required></label><label class="w2">Fecha de nacimiento<input name="birth" type="date" min="1900-01-01" max="${today()}" value="${esc(P.birth)}" required><small class="agev" id="obage">${ageTxt(P)}</small></label><label>Peso (kg)<input name="weight" inputmode="decimal" placeholder="Ej. 70.5" value="${w||''}" required></label><label>Estatura (m)<input name="height" inputmode="decimal" placeholder="Ej. 1.76" value="${esc(P.height)}" required></label></div><p class="ferr" id="ferr" hidden></p><div class="row"><button class="b1" type="submit">Continuar</button></div></form><p class="obx">¿No es tu cuenta?<button class="lnk" data-act="logout">Cerrar sesión</button></p>`);
+  const P=S.profile,m=lastMeas();S.lock=true;
+  /* an account with none of its personal data yet goes on to Perfil once the form is filled in */
+  S.obFirst=!['name','birth','height'].some(k=>String(P[k]||'').trim());
+  openSheet(`<p class="eyebrow">Empecemos</p><h2>Tus datos</h2><p class="hint">Nombre, fecha de nacimiento, peso y estatura son obligatorios; la grasa y el músculo, si los sabes. Con ellos la app calcula tu edad, tu rango de peso saludable y tu avance. Puedes cambiarlos cuando quieras en Perfil.</p><form id="fob" novalidate><div class="fg"><label class="w2">Nombre<input name="name" autocomplete="name" maxlength="60" value="${esc(P.name)}" required></label><label class="w2">Fecha de nacimiento<input name="birth" type="date" min="1900-01-01" max="${today()}" value="${esc(P.birth)}" required><small class="agev" id="obage">${ageTxt(P)}</small></label><label>Peso (kg)<input name="weight" inputmode="decimal" placeholder="Ej. 70.5" value="${m?m.weight:''}" required></label><label>Estatura (m)<input name="height" inputmode="decimal" placeholder="Ej. 1.76" value="${esc(P.height)}" required></label><label>% grasa (opcional)<input name="fat" inputmode="decimal" placeholder="Ej. 18"></label><label>% músculo (opcional)<input name="muscle" inputmode="decimal" placeholder="Ej. 40"></label></div><p class="ferr" id="ferr" hidden></p><div class="row"><button class="b1" type="submit">Continuar</button></div></form><p class="obx">¿No es tu cuenta?<button class="lnk" data-act="logout">Cerrar sesión</button></p>`);
 }
 function vPer(){
   const P=S.profile,ms=measList(),first=ms[0],last=ms[ms.length-1],hm=heightM();let h='';
@@ -1655,16 +1657,21 @@ document.addEventListener('submit',ev=>{
     putDoc('body',id,b);S.bmOpen=true;closeSheet();render();return toast('Medidas guardadas');
   }
   if(f.id==='fob'){
-    const name=g('name').replace(/\s+/g,' ').slice(0,60),birth=g('birth'),age=isKey(birth)&&birth<=today()?ageOf({birth}):0,w=num(g('weight'));
+    const name=g('name').replace(/\s+/g,' ').slice(0,60),birth=g('birth'),age=isKey(birth)&&birth<=today()?ageOf({birth}):0,w=num(g('weight')),fat=num(g('fat')),mu=num(g('muscle'));
     let h=num(g('height'));if(h>3)h/=100;/* 176 is taken as centimetres */
     if(!name)return ferr('Escribe tu nombre.');
     if(!(age>=5&&age<=110))return ferr('Elige tu fecha de nacimiento.');
     if(!(w>=25&&w<=350))return ferr('Escribe tu peso en kilos, por ejemplo 70.5.');
     if(!(h>=1&&h<=2.5))return ferr('Escribe tu estatura en metros, por ejemplo 1.76.');
+    if(g('fat')&&!(fat>0&&fat<100))return ferr('Escribe tu % de grasa, por ejemplo 18, o déjalo vacío.');
+    if(g('muscle')&&!(mu>0&&mu<100))return ferr('Escribe tu % de músculo, por ejemplo 40, o déjalo vacío.');
     Object.assign(S.profile,{name,birth,age:String(age),height:String(Math.round(h*100)/100)});S.profileSaved=true;save('profile',()=>S.profile);
-    /* the weight is a measurement of today; a weight already on record and left as it was is not copied again */
-    if(w!==lastWeight()){const id='meas-'+today();putDoc('meas',id,normMeas({...(S.meas[id]||{date:today()}),weight:w}))}
-    S.lock=false;closeSheet();render();return toast('¡Listo, '+name.split(' ')[0]+'!');
+    /* weight, fat and muscle are a measurement of today; a weight already on record, left as it was and with
+       nothing else typed, is not copied again */
+    const m=lastMeas();
+    if(!m||w!==m.weight||fat||mu){const id='meas-'+today(),x={...(S.meas[id]||{date:today()}),weight:w};if(fat)x.fat=fat;if(mu)x.muscle=mu;putDoc('meas',id,normMeas(x))}
+    S.lock=false;closeSheet();if(S.obFirst){S.obFirst=false;go('perfil');window.scrollTo(0,0)}else render();
+    return toast('¡Listo, '+name.split(' ')[0]+'!');
   }
   if(f.id==='fms'){
     const m=normMeas(Object.fromEntries(['date','note',...MF].map(k=>[k,g(k)])));
