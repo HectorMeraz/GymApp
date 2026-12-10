@@ -960,9 +960,10 @@ function vPer(){
   h+=`<button class="btn" data-act="new-meas"${dis()}>${ICON.plus}Nueva medición</button>`;
   h+=timeHtml();
   const fld=(k,label,attrs,w2)=>`<label${w2?' class="w2"':''}>${label}<input id="pf-${k}" data-f="pf" data-p="${k}" value="${esc(P[k])}" ${attrs}${dis()}></label>`;
-  if(S.web&&S.who)h+=`<div class="sh"><h2>Cuenta</h2></div><div class="card acct"><div><b>${esc(S.who)}</b><small>Sesión iniciada</small></div><button class="b2" data-act="logout">Cerrar sesión</button></div>`;
   h+=`<div class="sh"><h2>Mis datos</h2></div><div class="card"><div class="fg">${fld('name','Nombre','autocomplete="name"',true)}${fld('age','Edad','inputmode="numeric"')}${fld('height','Estatura (m)','inputmode="decimal" placeholder="1.76"')}<label>Complexión<select id="pf-frame" data-f="pf" data-p="frame"${dis()}>${['','Pequeña','Mediana','Grande'].map(o=>`<option value="${o}"${P.frame===o?' selected':''}>${o||'Elegir…'}</option>`).join('')}</select></label>${fld('goalWeight','Peso meta (kg)','inputmode="decimal"')}${fld('fatMin','% grasa meta mínimo','inputmode="decimal"')}${fld('fatMax','% grasa meta máximo','inputmode="decimal"')}${fld('muscleGoal','% músculo meta','inputmode="decimal"')}</div><p class="hint" style="margin-bottom:0">${hm?`Rango de peso saludable para tu estatura: ${f1(18.5*hm*hm)}–${f1(24.9*hm*hm)} kg (IMC 18.5 a 24.9).`:'Agrega tu estatura para calcular tu IMC y tu rango de peso saludable.'}</p></div>`;
   h+=bodyHtml();
+  /* web: the signed-in account and sign-out, last on the page */
+  if(S.web&&S.who)h+=`<div class="sh"><h2>Cuenta</h2></div><div class="card acct"><div><b>${esc(S.who)}</b><small>Sesión iniciada</small></div><button class="b2" data-act="logout">Cerrar sesión</button></div>`;
   return h;
 }
 function drawChart(){
