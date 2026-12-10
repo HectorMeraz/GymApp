@@ -38,7 +38,7 @@ tools/make_icon.py       redraws the icons: python tools/make_icon.py docs
    ids and times and downloads just the documents that changed. Signing out deletes the
    copy. Saves wait 450 ms after the last keystroke (1.5 s for `plan` and `foods`) and are
    sent at once when the app leaves the screen. The first time an account opens the app
-   with no name, age or height, the personal-data form opens by itself (once per device).
+   with no name, date of birth or height, the personal-data form opens by itself (once per device).
    The username typed at sign-in
    becomes `<username>@<userDomain>` (`gymapp.example.com`, a reserved domain that never
    receives mail). There is no sign-up screen, and sign-ups are turned off in Supabase:
@@ -49,8 +49,11 @@ tools/make_icon.py       redraws the icons: python tools/make_icon.py docs
 
 Every record is one JSON document whose id says what it is:
 
-- `plan`: weekly routine, meal plan, chosen template
-- `profile`: personal data and goals
+- `plan`: weekly routine, meal plan, chosen template. Without one, the app suggests a normal
+  5-day gym split (`gym-5d-1`) and a balanced 2,000 kcal menu (`balanced-2000`); exercises
+  start with no weight until one is logged
+- `profile`: personal data and goals; `birth` (YYYY-MM-DD) gives the age, and `age` is kept
+  in step with it for profiles saved before the date of birth existed
 - `log-YYYY-MM-DD`: one day (sets, meals, swaps)
 - `meas-YYYY-MM-DD`: weight and body composition
 - `body-YYYY-MM-DD`: circumferences (cm) and skinfolds (mm)
