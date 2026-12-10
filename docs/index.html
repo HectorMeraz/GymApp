@@ -1671,7 +1671,7 @@ document.addEventListener('submit',ev=>{
     const m=lastMeas();
     if(!m||w!==m.weight||fat||mu){const id='meas-'+today(),x={...(S.meas[id]||{date:today()}),weight:w};if(fat)x.fat=fat;if(mu)x.muscle=mu;putDoc('meas',id,normMeas(x))}
     S.lock=false;closeSheet();if(S.obFirst){S.obFirst=false;go('perfil');window.scrollTo(0,0)}else render();
-    return toast('¡Listo, '+name.split(' ')[0]+'!');
+    return;
   }
   if(f.id==='fms'){
     const m=normMeas(Object.fromEntries(['date','note',...MF].map(k=>[k,g(k)])));
