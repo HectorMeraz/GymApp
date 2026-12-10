@@ -702,7 +702,7 @@ function normalize(p){
   o.meals=Array.isArray(p&&p.meals)?p.meals.filter(m=>m&&m.id).map(normMeal):[];
   return o;
 }
-const PF=['name','birth','age','height','frame','goalWeight','fatMin','fatMax','muscleGoal'];
+const PF=['name','birth','age','height','frame','goalWeight','fatMin','fatMax','muscleGoal','seen'];/* seen: the first-time form was shown */
 /* age in whole years from the date of birth (YYYY-MM-DD); profiles saved before it keep their typed age */
 function ageOf(P){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(P&&P.birth||''));if(!m)return num(P&&P.age);const t=new Date();let a=t.getFullYear()-m[1];if(t.getMonth()+1<+m[2]||(t.getMonth()+1===+m[2]&&t.getDate()<+m[3]))a--;return a>=0&&a<130?a:0}
 const ageTxt=P=>{const a=ageOf(P);return a?a+(a===1?' año':' años'):''};
@@ -983,10 +983,11 @@ function pfFields(pre){
   const P=S.profile,fld=(k,label,attrs,w2)=>`<label${w2?' class="w2"':''}>${label}<input id="${pre}-${k}" data-f="pf" data-p="${k}" value="${esc(P[k])}" ${attrs}${dis()}></label>`;
   return `<div class="fg">${fld('name','Nombre','autocomplete="name"',true)}<label>Fecha de nacimiento<input id="${pre}-birth" type="date" data-f="pf" data-p="birth" value="${esc(P.birth)}" min="1900-01-01" max="${today()}"${dis()}><small class="agev">${ageTxt(P)}</small></label>${fld('height','Estatura (m)','inputmode="decimal" placeholder="1.76"')}<label>Complexión<select id="${pre}-frame" data-f="pf" data-p="frame"${dis()}>${['','Pequeña','Mediana','Grande'].map(o=>`<option value="${o}"${P.frame===o?' selected':''}>${o||'Elegir…'}</option>`).join('')}</select></label>${fld('goalWeight','Peso meta (kg)','inputmode="decimal"')}${fld('fatMin','% grasa meta mínimo','inputmode="decimal"')}${fld('fatMax','% grasa meta máximo','inputmode="decimal"')}${fld('muscleGoal','% músculo meta','inputmode="decimal"')}</div>`;
 }
-/* web: an account that opens the app with no personal data gets that form right away, once per device */
+/* web: an account that opens the app with no personal data gets that form right away, once; it is noted
+   in the account's profile, so it shows on no other device after that, and again if the account is reset */
 function welcome(){
-  const P=S.profile;if(['name','birth','age','height'].some(k=>String(P[k]||'').trim())||!$('#sheet').hidden)return;
-  try{const k='mirutina.welcome.'+sbAuth.uid();if(localStorage.getItem(k))return;localStorage.setItem(k,'1')}catch(e){return}
+  const P=S.profile;if(P.seen||['name','birth','age','height'].some(k=>String(P[k]||'').trim())||!$('#sheet').hidden||!canWrite())return;
+  P.seen='1';S.profileSaved=true;save('profile',()=>S.profile);
   openSheet(`<p class="eyebrow">Empecemos</p><h2>Tus datos</h2><p class="hint">Con tu estatura y tus metas, la app calcula tu rango de peso saludable y tu avance. Se guardan solos y puedes cambiarlos cuando quieras en Perfil.</p>${pfFields('ob')}<div class="row2"><button class="b1" data-act="ob-done">Listo</button><button class="b2" data-act="ob-done">Después</button></div>`);
 }
 function vPer(){

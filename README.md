@@ -38,7 +38,8 @@ tools/make_icon.py       redraws the icons: python tools/make_icon.py docs
    ids and times and downloads just the documents that changed. Signing out deletes the
    copy. Saves wait 450 ms after the last keystroke (1.5 s for `plan` and `foods`) and are
    sent at once when the app leaves the screen. The first time an account opens the app
-   with no name, date of birth or height, the personal-data form opens by itself (once per device).
+   with no name, date of birth or height, the personal-data form opens by itself, once per
+   account (`seen` in `profile`, so deleting an account's documents shows it again).
    The username typed at sign-in
    becomes `<username>@<userDomain>` (`gymapp.example.com`, a reserved domain that never
    receives mail). There is no sign-up screen, and sign-ups are turned off in Supabase:
