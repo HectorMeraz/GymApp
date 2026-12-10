@@ -10,9 +10,13 @@ progress calendar, body measurements and profile goals.
 docs/                    the site (no build step)
   index.html             the whole app: HTML, CSS and JavaScript
   supabase-config.js     Supabase project URL and publishable key (public identifiers, not secrets)
+  apple-touch-icon.png   home-screen icon for iPhone (180 px)
+  icon-192.png, icon-512.png, manifest.webmanifest
+                         icon and name when the site is installed on a phone
   .nojekyll              lets GitHub Pages serve the files as they are
 supabase/schema.sql      the docs table and who can read and write what
 vercel.json              serves docs/ on Vercel
+tools/make_icon.py       redraws the icons: python tools/make_icon.py docs
 ```
 
 ## Where it runs
