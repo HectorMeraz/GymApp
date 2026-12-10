@@ -10,7 +10,10 @@ set search_path = ''
 as $$
   select coalesce(auth.jwt() ->> 'email', '') in (
     'admin@gymapp.example.com',
-    'annia@gymapp.example.com'
+    'annia@gymapp.example.com',
+    'luis@gymapp.example.com',
+    'arath@gymapp.example.com',
+    'gabs@gymapp.example.com'
   );
 $$;
 
