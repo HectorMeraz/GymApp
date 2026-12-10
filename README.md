@@ -37,9 +37,10 @@ tools/make_icon.py       redraws the icons: python tools/make_icon.py docs
    the row count, and only if those differ (or an hour has passed) it reads the list of
    ids and times and downloads just the documents that changed. Signing out deletes the
    copy. Saves wait 450 ms after the last keystroke (1.5 s for `plan` and `foods`) and are
-   sent at once when the app leaves the screen. The first time an account opens the app
-   with no name, date of birth or height, the personal-data form opens by itself, once per
-   account (`seen` in `profile`, so deleting an account's documents shows it again).
+   sent at once when the app leaves the screen. Name, date of birth, weight and height are
+   required: while an account lacks any of them, the app opens on a form that asks for
+   them and cannot be closed, only filled in or left by signing out (the weight is saved
+   as today's `meas-` document). On the web the page does not zoom (pinch or double tap).
    The username typed at sign-in
    becomes `<username>@<userDomain>` (`gymapp.example.com`, a reserved domain that never
    receives mail). There is no sign-up screen, and sign-ups are turned off in Supabase:

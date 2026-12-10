@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Mi Rutina</title>
 <meta name="claude:search" content="App personal de gimnasio y salud para el celular: rutina del día con repeticiones y peso por serie, para qué sirve cada ejercicio y cambio guiado por otro con el mismo enfoque según el motivo (dolor en rodilla, hombro, espalda o muñeca, equipo ocupado, dificultad o variar), menú de comidas con varias opciones por comida y registro de lo que comiste fuera del menú, checks de series y comidas, perfil con medidas corporales (peso, grasa, músculo, IMC) y su evolución, y calorías de entrenamientos de un reloj Amazfit/Zepp a mano, por captura de pantalla o con archivos TCX, FIT o CSV. Tarjetas sobre fondo gris, panel oscuro con anillo de progreso en verde lima, calendario de constancia y mejores marcas. Parecido a un diario de entrenamiento o un tracker de hábitos.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -399,6 +399,10 @@ th:first-child,td:first-child{text-align:left;padding-left:0}
 .toast button{flex:none;background:none;border:0;color:var(--ac);font-weight:600;min-height:44px;padding:0 12px}
 .sheet{position:fixed;inset:0;z-index:30;background:rgba(8,10,14,.45);display:flex;align-items:flex-end;justify-content:center}
 .sheet[hidden]{display:none}
+/* web: no double-tap zoom and no text inflation when the phone turns (startWeb also stops pinch zoom) */
+.web{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.obx{margin:14px 0 0;font-size:14px;color:var(--mu);text-align:center}
+.obx .lnk{min-height:36px;margin-left:4px}
 .sbox{background:var(--card);width:100%;max-width:720px;max-height:90vh;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;border-radius:24px 24px 0 0;padding:10px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px))}
 .sbox::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--ln);margin:0 auto 16px}
 .sbox h2{font-size:22px;font-weight:600;letter-spacing:-.025em;line-height:1.2;margin:0 0 6px;text-wrap:balance}
@@ -702,7 +706,7 @@ function normalize(p){
   o.meals=Array.isArray(p&&p.meals)?p.meals.filter(m=>m&&m.id).map(normMeal):[];
   return o;
 }
-const PF=['name','birth','age','height','frame','goalWeight','fatMin','fatMax','muscleGoal','seen'];/* seen: the first-time form was shown */
+const PF=['name','birth','age','height','frame','goalWeight','fatMin','fatMax','muscleGoal'];
 /* age in whole years from the date of birth (YYYY-MM-DD); profiles saved before it keep their typed age */
 function ageOf(P){const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(String(P&&P.birth||''));if(!m)return num(P&&P.age);const t=new Date();let a=t.getFullYear()-m[1];if(t.getMonth()+1<+m[2]||(t.getMonth()+1===+m[2]&&t.getDate()<+m[3]))a--;return a>=0&&a<130?a:0}
 const ageTxt=P=>{const a=ageOf(P);return a?a+(a===1?' año':' años'):''};
@@ -983,12 +987,14 @@ function pfFields(pre){
   const P=S.profile,fld=(k,label,attrs,w2)=>`<label${w2?' class="w2"':''}>${label}<input id="${pre}-${k}" data-f="pf" data-p="${k}" value="${esc(P[k])}" ${attrs}${dis()}></label>`;
   return `<div class="fg">${fld('name','Nombre','autocomplete="name"',true)}<label>Fecha de nacimiento<input id="${pre}-birth" type="date" data-f="pf" data-p="birth" value="${esc(P.birth)}" min="1900-01-01" max="${today()}"${dis()}><small class="agev">${ageTxt(P)}</small></label>${fld('height','Estatura (m)','inputmode="decimal" placeholder="1.76"')}<label>Complexión<select id="${pre}-frame" data-f="pf" data-p="frame"${dis()}>${['','Pequeña','Mediana','Grande'].map(o=>`<option value="${o}"${P.frame===o?' selected':''}>${o||'Elegir…'}</option>`).join('')}</select></label>${fld('goalWeight','Peso meta (kg)','inputmode="decimal"')}${fld('fatMin','% grasa meta mínimo','inputmode="decimal"')}${fld('fatMax','% grasa meta máximo','inputmode="decimal"')}${fld('muscleGoal','% músculo meta','inputmode="decimal"')}</div>`;
 }
-/* web: an account that opens the app with no personal data gets that form right away, once; it is noted
-   in the account's profile, so it shows on no other device after that, and again if the account is reset */
+/* web: name, date of birth, weight and height are required; until an account has all four, the app opens
+   on this form and it cannot be closed (S.lock), only filled in or left by signing out */
+const lastWeight=()=>{let b=null;for(const m of Object.values(S.meas))if(m.weight>0&&(!b||m.date>b.date))b=m;return b?b.weight:0};
+const needsData=()=>{const P=S.profile;return !String(P.name||'').trim()||!isKey(P.birth||'')||!(num(P.height)>0)||!lastWeight()};
 function welcome(){
-  const P=S.profile;if(P.seen||['name','birth','age','height'].some(k=>String(P[k]||'').trim())||!$('#sheet').hidden||!canWrite())return;
-  P.seen='1';S.profileSaved=true;save('profile',()=>S.profile);
-  openSheet(`<p class="eyebrow">Empecemos</p><h2>Tus datos</h2><p class="hint">Con tu estatura y tus metas, la app calcula tu rango de peso saludable y tu avance. Se guardan solos y puedes cambiarlos cuando quieras en Perfil.</p>${pfFields('ob')}<div class="row2"><button class="b1" data-act="ob-done">Listo</button><button class="b2" data-act="ob-done">Después</button></div>`);
+  if(S.lock||!needsData()||!canWrite())return;
+  const P=S.profile,w=lastWeight();S.lock=true;
+  openSheet(`<p class="eyebrow">Empecemos</p><h2>Tus datos</h2><p class="hint">Necesitamos estos cuatro datos para empezar. Con ellos la app calcula tu edad, tu rango de peso saludable y tu avance. Puedes cambiarlos cuando quieras en Perfil.</p><form id="fob" novalidate><div class="fg"><label class="w2">Nombre<input name="name" autocomplete="name" maxlength="60" value="${esc(P.name)}" required></label><label class="w2">Fecha de nacimiento<input name="birth" type="date" min="1900-01-01" max="${today()}" value="${esc(P.birth)}" required><small class="agev" id="obage">${ageTxt(P)}</small></label><label>Peso (kg)<input name="weight" inputmode="decimal" placeholder="Ej. 70.5" value="${w||''}" required></label><label>Estatura (m)<input name="height" inputmode="decimal" placeholder="Ej. 1.76" value="${esc(P.height)}" required></label></div><p class="ferr" id="ferr" hidden></p><div class="row"><button class="b1" type="submit">Continuar</button></div></form><p class="obx">¿No es tu cuenta?<button class="lnk" data-act="logout">Cerrar sesión</button></p>`);
 }
 function vPer(){
   const P=S.profile,ms=measList(),first=ms[0],last=ms[ms.length-1],hm=heightM();let h='';
@@ -1080,7 +1086,7 @@ function openBuild(){
   const s=S.pb,opts=d=>{const k=s.days[d],cd=cur[d];let h=`<option value="rest"${k==='rest'?' selected':''}>Descanso</option>`;if(k==='cur')h+=`<option value="cur" selected>Como está ahora${cd.title?' · '+esc(cd.title):''}</option>`;for(const [g,L] of BLK)h+=`<optgroup label="${g}">${L.map(([bk,l])=>`<option value="${bk}"${k===bk?' selected':''}>${esc(l)}</option>`).join('')}</optgroup>`;return h};
   openSheet(`<p class="eyebrow">Planes</p><h2>Crea tu plan</h2><p class="hint">Elige qué haces cada día. Después, en Rutina, puedes cambiar ejercicios, series y pesos.</p><label class="lb" for="pb-name">Nombre del plan</label><input id="pb-name" data-nf maxlength="40" value="${esc(s.name)}" placeholder="Mi plan" autocomplete="off"><div class="pbl">${ORDER.map(d=>`<label class="pbr"><span>${DAYS[d]}</span><select data-pb="${d}" aria-label="${DAYS[d]}">${opts(d)}</select></label>`).join('')}</div><div class="pbp" id="pbp">${pbPrev(pbDays())}</div><div class="row"><button class="b1" data-act="pb-save"${dis()}>Guardar plan</button><button class="b2" data-act="plans">Volver</button></div>`);
 }
-function closeSheet(){S.pb=null;S.msh=null;S.psh=null;if(ctl){ctl.abort();ctl=null}$('#sheet').hidden=true;$('#sbox').innerHTML='';document.body.style.overflow='';S.pending=null;S.swp=null;if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
+function closeSheet(){if(S.lock)return;S.pb=null;S.msh=null;S.psh=null;if(ctl){ctl.abort();ctl=null}$('#sheet').hidden=true;$('#sbox').innerHTML='';document.body.style.overflow='';S.pending=null;S.swp=null;if(lastFocus&&document.contains(lastFocus))lastFocus.focus()}
 function go(v,wd){
   closeSheet();if(wd!=null&&wd!=='')S.edit=+wd;
   /* on the web the address stays clean: the view goes in the history state instead of #hoy */
@@ -1576,7 +1582,6 @@ document.addEventListener('click',ev=>{
   if(a==='metric'){S.metric=d.k;return renderMain()}
   if(a==='cal'){S.calM=Math.max(-24,Math.min(0,(S.calM||0)+(+d.v||0)));return renderMain()}
   if(a==='sheet-close')return closeSheet();
-  if(a==='ob-done'){closeSheet();return render()}
   if(a==='undo')return undo();
   if(a==='pd-cancel'){const s=S.psh;S.psh=null;if(s&&s.back==='meal'&&S.msh){S.msh.ls=null;S.msh.step='food';return renderMeal()}return closeSheet()}
   if(a==='pd-stop'){if(ctl){ctl.abort();ctl=null}const s=S.psh;if(s){s.step='form';renderProd()}return}
@@ -1586,6 +1591,7 @@ document.addEventListener('click',ev=>{
 });
 document.addEventListener('input',ev=>{
   const t=ev.target,d=t.dataset;
+  if(t.name==='birth'&&t.closest('#fob')){const a=$('#obage');if(a)a.textContent=ageTxt({birth:t.value});return}
   if(t.id==='mfn'){const s=S.msh;if(s){s.note=t.value;if(s.est&&s.est.err){s.est.err='';const er=$('#sbox .estc .ferr');if(er)er.remove()}}return}
   if(d.pb!=null){const s=S.pb;if(s){s.days[d.pb]=t.value;const b=$('#pbp');if(b)b.innerHTML=pbPrev(pbDays())}return}
   if(t.id==='pb-name'){if(S.pb)S.pb.name=t.value;return}
@@ -1647,6 +1653,18 @@ document.addEventListener('submit',ev=>{
     if(!Object.keys(b.c).length&&!Object.keys(b.p).length)return ferr('Escribe al menos una medida.');
     const old=f.dataset.id,id='body-'+b.date;if(old&&old!==id)putDoc('body',old,null);
     putDoc('body',id,b);S.bmOpen=true;closeSheet();render();return toast('Medidas guardadas');
+  }
+  if(f.id==='fob'){
+    const name=g('name').replace(/\s+/g,' ').slice(0,60),birth=g('birth'),age=isKey(birth)&&birth<=today()?ageOf({birth}):0,w=num(g('weight'));
+    let h=num(g('height'));if(h>3)h/=100;/* 176 is taken as centimetres */
+    if(!name)return ferr('Escribe tu nombre.');
+    if(!(age>=5&&age<=110))return ferr('Elige tu fecha de nacimiento.');
+    if(!(w>=25&&w<=350))return ferr('Escribe tu peso en kilos, por ejemplo 70.5.');
+    if(!(h>=1&&h<=2.5))return ferr('Escribe tu estatura en metros, por ejemplo 1.76.');
+    Object.assign(S.profile,{name,birth,age:String(age),height:String(Math.round(h*100)/100)});S.profileSaved=true;save('profile',()=>S.profile);
+    /* the weight is a measurement of today; a weight already on record and left as it was is not copied again */
+    if(w!==lastWeight()){const id='meas-'+today();putDoc('meas',id,normMeas({...(S.meas[id]||{date:today()}),weight:w}))}
+    S.lock=false;closeSheet();render();return toast('¡Listo, '+name.split(' ')[0]+'!');
   }
   if(f.id==='fms'){
     const m=normMeas(Object.fromEntries(['date','note',...MF].map(k=>[k,g(k)])));
@@ -1889,6 +1907,8 @@ function startWeb(){
   const cfg=sbCfg();
   try{sbAuth=sbAuthOf(cfg);sbDb=sbStoreOf(sbAuth,cfg)}catch(e){return goLocal()}
   S.web=true;clearTimeout(lt);
+  document.documentElement.classList.add('web');
+  for(const t of ['gesturestart','gesturechange','gestureend'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
   /* clean address: a view given as #rutina, or kept in the history state across a reload, is used and the # dropped */
   const hv=location.hash.slice(1),sv=history.state&&history.state.v;
   if(VIEWS.includes(hv))S.view=hv;else if(VIEWS.includes(sv))S.view=sv;
