@@ -59,11 +59,15 @@ Every record is one JSON document whose id says what it is:
   suggested diet the meals started from, `diet` the id of the diet in use in `diets`, `d0` the
   first diet kept (days logged before there were several diets belong to it) and `dpick` that
   the user chose a diet or dismissed the prompt in Hoy
-- `diets`: the user's diets (`items: [{id, name, menu, meals, at}]`). The balanced menu
+- `diets`: the user's diets (`items: [{id, name, menu, meals, goal, at}]`). The balanced menu
   (`balanced-2000`) is the only built-in diet and what a new account starts with; any other is
-  created in the app (name, kcal for the day, and the dish at each hour). A meal's planned kcal
-  is its `kc` when set, otherwise what its equivalents (`eq`) add up to. Picking another diet
-  first copies `plan.meals` into the entry of the diet in use, so each diet keeps its changes
+  created in the app with a name, an optional kcal goal (`goal`; `plan.kgoal` for the diet in
+  use) and either the balanced meals or 5 empty meals. Picking another diet first copies
+  `plan.meals` into the entry of the diet in use, so each diet keeps its changes.
+  A dish (an entry of a meal's `opts`) can be built from foods: `items`, the same shape as the
+  foods of `log.mf`, with `pid` for the user's products, whose kcal are read live from `foods`
+  so correcting a label updates every dish that uses it. A meal's planned kcal is its `kc` when
+  set, otherwise its equivalents (`eq`), otherwise the average of its dishes built from foods
 - `log-YYYY-MM-DD`: one day (sets, meals, swaps); `dt` is the diet in use that day, so an
   earlier day keeps showing its own meals and kcal after a change of diet
 - `meas-YYYY-MM-DD`: weight and body composition
