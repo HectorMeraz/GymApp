@@ -962,15 +962,11 @@ function dietView(id,t){
     h+=c0?`<p class="hint sp8">${on?'Es la dieta que usas ahora':'Ya la tienes en Mis dietas'}${changed(c0)?', con tus cambios':''}.</p><div class="row">${on?'':`<button class="b1" data-act="dt-use" data-id="${esc(c0.id)}"${dis()}>Usar la mía</button>`}<button class="b2" data-act="dt-add" data-t="${T.id}"${dis()}>Agregar otra copia</button></div>`:`<div class="row"><button class="b1" data-act="dt-add" data-t="${T.id}"${dis()}>Usar esta dieta</button></div>`;
   }else{
     const did=esc(x.id);
-    h+=`<div class="row">${x.on?`<button class="b1" data-act="dt-edit"${dis()}>Editar comidas y platillos</button>`:`<button class="b1" data-act="dt-use" data-id="${did}"${dis()}>Usar esta dieta</button>`}</div><div class="row2 sp8"><button class="b2" data-act="dt-ren" data-id="${did}"${dis()}>Nombre y meta</button><button class="b2" data-act="dt-dup" data-id="${did}"${dis()}>Duplicar</button>${x.on?'':`<button class="b2 dl" data-act="dt-del" data-id="${did}"${dis()}>Eliminar</button>`}</div>`;
+    h+=`<div class="row">${x.on?`<button class="b1" data-act="dt-edit"${dis()}>Editar comidas y platillos</button>`:`<button class="b1" data-act="dt-use" data-id="${did}"${dis()}>Usar esta dieta</button>`}${x.on?'':`<button class="b2 dl" data-act="dt-del" data-id="${did}"${dis()}>Eliminar</button>`}</div>`;
   }
   openSheet(h+`<div class="row"><button class="b2" data-act="diets">Volver</button></div>`);
 }
 
-function dietForm(id){
-  const x=dietList().find(y=>y.id===id);if(!x)return openDiets();
-  openSheet(`<p class="eyebrow">Dietas</p><h2>Nombre y meta</h2><form id="fdiet" data-id="${esc(x.id)}"><div class="fg" style="margin-top:12px"><label class="w2">Nombre<input name="name" maxlength="40" value="${esc(x.name)}" autocomplete="off" required></label><label class="w2">Meta de calorías al día (opcional)<input name="goal" inputmode="numeric" value="${x.goal||''}" placeholder="Ej. 1800" autocomplete="off"></label></div><p class="hint">La meta es tu guía al armar los platillos; el día en Hoy cuenta las calorías de tus platillos.</p><div class="row"><button class="b1" type="submit">Guardar</button><button class="b2" type="button" data-act="dt-view" data-id="${esc(x.id)}">Volver</button></div></form>`);
-}
 /* create a diet: name, an optional kcal goal and what it starts with; the dishes are then built in Comidas */
 const DB0=[['08:00','Desayuno'],['11:00','Colación de la mañana'],['14:30','Comida'],['17:30','Colación de la tarde'],['20:30','Cena']];
 function dietNew(){
@@ -1674,11 +1670,9 @@ function act(a,d){
   if(a==='diets')return openDiets();
   if(a==='dt-view')return dietView(d.id,d.t);
   if(a==='dt-new')return dietNew();
-  if(a==='dt-ren')return dietForm(d.id||'');
   if(a==='dt-edit'){closeSheet();return go('comidas')}
   if(a==='dt-use'){const x=S.diets.find(y=>y.id===d.id);if(!x||!useDiet(x.id))return;closeSheet();render();return toast('Dieta: '+x.name,true)}
   if(a==='dt-add'){const T=dtOf(d.t);if(!T)return;const n=dietList().filter(y=>y.menu===T.id).length,id=addDiet(T.meals,T.id,n?T.name+' '+(n+1):T.name);useDiet(id);closeSheet();render();return toast('Dieta: '+T.name,true)}
-  if(a==='dt-dup'){const x=dietList().find(y=>y.id===(d.id||''));if(!x)return;const id=addDiet(clone(x.meals),x.menu,('Copia de '+x.name).slice(0,40));useDiet(id);closeSheet();render();return toast('Usas la copia: cámbiala en Comidas',true)}
   if(a==='dt-del'){const i=S.diets.findIndex(y=>y.id===d.id);if(i<0||d.id===S.plan.diet)return;const x=S.diets[i];mutDiets(L=>{L.splice(i,1)});S.undo={t:'ddel',i,x};openDiets();return toast('Se eliminó “'+x.name+'”',true)}
   if(a==='add-ex'){const id=uid();mutPlan(()=>day.ex.push({id,name:'',sets:3,reps:10,unit:'reps',lb:0,fx:''}));render();const el=document.getElementById('n-'+id);if(el)el.focus();return}
   if(a==='add-meal'){const id=uid();mutPlan(()=>ml.push({id,time:'',name:'',eq:'',opts:[]}));render();const el=document.getElementById('t-'+id);if(el)el.focus();return}
@@ -1771,11 +1765,6 @@ document.addEventListener('change',ev=>{
 document.addEventListener('toggle',ev=>{if(ev.target&&ev.target.id==='bm')S.bmOpen=ev.target.open},true);
 document.addEventListener('submit',ev=>{
   ev.preventDefault();const f=ev.target,fd=new FormData(f),g=k=>String(fd.get(k)||'').trim();if(!canWrite())return;
-  if(f.id==='fdiet'){
-    const name=g('name').replace(/\s+/g,' ').slice(0,40),goal=kcIn(g('goal'));if(!name)return;
-    const id=f.dataset.id,on=!id||id===S.plan.diet;if(on)mutPlan(p=>{p.kgoal=goal});
-    mutDiets(L=>{const x=L.find(y=>y.id===(id||S.plan.diet));if(x){x.name=name;if(!on)x.goal=goal}});render();return dietView(id?id:S.plan.diet);
-  }
   if(f.id==='fdnew'){
     const name=g('name').replace(/\s+/g,' ').slice(0,40),goal=kcIn(g('goal')),bl=g('from')==='blank';if(!name)return;
     const meals=bl?DB0.map(([t,n],i)=>({id:'m'+(i+1),time:t,name:n,eq:'',opts:[]})):clone(BAL);
