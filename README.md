@@ -67,7 +67,11 @@ Every record is one JSON document whose id says what it is:
   A dish (an entry of a meal's `opts`) can be built from foods: `items`, the same shape as the
   foods of `log.mf`, with `pid` for the user's products, whose kcal are read live from `foods`
   so correcting a label updates every dish that uses it. A meal's planned kcal is its `kc` when
-  set, otherwise its equivalents (`eq`), otherwise the average of its dishes built from foods
+  set, otherwise its equivalents (`eq`), otherwise the average of its dishes built from foods.
+  Protein, carbohydrates and fat are computed, not stored: catalog foods from a table in the code
+  (`FMAC`, per main unit), products from their label (or, without it, from their kcal and type),
+  Claude's estimates from their equivalents scaled to their kcal, and a meal without foods from its
+  `eq` with the macronutrients of the Mexican equivalents system
 - `log-YYYY-MM-DD`: one day (sets, meals, swaps); `dt` is the diet in use that day, so an
   earlier day keeps showing its own meals and kcal after a change of diet
 - `meas-YYYY-MM-DD`: weight and body composition
