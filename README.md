@@ -80,6 +80,11 @@ Every record is one JSON document whose id says what it is:
 - `body-YYYY-MM-DD`: circumferences (cm) and skinfolds (mm)
 - `wk-YYYY-MM-DD-HHMM`: watch activity
 - `foods`: the user's own products
+- `shop`: the grocery list (`days`: 3, 7 or 14; `got`: the keys ticked as bought; `extra`: items
+  added by hand). The list itself is computed from the diet in use: from today, for each day, the
+  dish each meal shows that day (the one picked or the daily rotation) and its portion; dishes
+  built from foods add their foods, and dishes written as text add the ingredients written with
+  an amount
 
 Keep these ids and fields compatible so saved data keeps loading. Keep lists as arrays
 of objects, never arrays nested directly in arrays: that is the shape the data has always
