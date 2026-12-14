@@ -75,7 +75,10 @@ Every record is one JSON document whose id says what it is:
 - `log-YYYY-MM-DD`: one day (sets, meals, swaps); `dt` is the diet in use that day, so an
   earlier day keeps showing its own meals and kcal after a change of diet; `wa` the glasses of
   water (250 ml) drunk that day, against `profile.water` or, without it, 35 ml per kg of the last
-  weight
+  weight. The weight suggested for a set comes from the last earlier day the same
+  exercise (by name) has sets done with weight: its top weight plus 5 lb (10 lb on bar, plates or
+  machine for squat, hip hinge and glute) when every planned set reached the planned reps there,
+  otherwise the same weight
 - `meas-YYYY-MM-DD`: weight and body composition
 - `body-YYYY-MM-DD`: circumferences (cm) and skinfolds (mm)
 - `wk-YYYY-MM-DD-HHMM`: watch activity
