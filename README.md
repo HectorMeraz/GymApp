@@ -59,13 +59,11 @@ Every record is one JSON document whose id says what it is:
   suggested diet the meals started from, `diet` the id of the diet in use in `diets`, `d0` the
   first diet kept (days logged before there were several diets belong to it) and `dpick` that
   the user chose a diet or dismissed the prompt in Hoy
-- `diets`: the user's diets (`items: [{id, name, menu, meals, at}]`). Suggested diets:
-  `balanced-2000` (2,000 kcal), `light-1600` (bajar de peso), `gain-2600` (ganar músculo) and
-  `veg-1900` (vegetariana); each has meals `m1`..`m5` with equivalents and several dishes.
-  Picking another diet first copies `plan.meals` into the entry of the diet in use, so each
-  diet keeps its own changes
-- `profile`: personal data and goals; `birth` (YYYY-MM-DD) gives the age, and `age` is kept
-  in step with it for profiles saved before the date of birth existed
+- `diets`: the user's diets (`items: [{id, name, menu, meals, at}]`). The balanced menu
+  (`balanced-2000`) is the only built-in diet and what a new account starts with; any other is
+  created in the app (name, kcal for the day, and the dish at each hour). A meal's planned kcal
+  is its `kc` when set, otherwise what its equivalents (`eq`) add up to. Picking another diet
+  first copies `plan.meals` into the entry of the diet in use, so each diet keeps its changes
 - `log-YYYY-MM-DD`: one day (sets, meals, swaps); `dt` is the diet in use that day, so an
   earlier day keeps showing its own meals and kcal after a change of diet
 - `meas-YYYY-MM-DD`: weight and body composition
