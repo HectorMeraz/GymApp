@@ -209,6 +209,8 @@ input[type=date]::-webkit-date-and-time-value{text-align:center}
 .sha{flex:none;font-weight:600;font-size:14px;font-variant-numeric:tabular-nums;text-align:right;max-width:40%}
 .shr.on .shn b,.shr.on .sha{color:var(--mu);text-decoration:line-through}
 .shx{display:flex;gap:8px;margin-top:10px}
+.shp{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.shp svg{flex:none;width:18px;height:18px}
 .shx .b2{flex:none;min-height:46px}
 .gls{display:flex;flex-wrap:wrap;gap:3px}
 .gl{width:36px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center;color:var(--mu);border-radius:10px}
@@ -1098,18 +1100,21 @@ function renderShop(first){
   if(!L.rows.length)h+=`<p class="empty">${L.meals?'Tus platillos no tienen alimentos con cantidades. En Comidas, arma cada platillo eligiendo sus alimentos para que aparezcan aquí.':'Tu dieta aún no tiene platillos.'}</p>`;
   if(L.bare.length)h+=`<p class="hint">Sin cantidades, revisa sus ingredientes: ${esc(andList(L.bare.slice(0,5)))}${L.bare.length>5?' y más':''}.</p>`;
   h+=`<p class="lb">Otras cosas</p>${sh.extra.map(e=>row('x:'+e.id,e.t,'','',e.id)).join('')}<form id="fshx" class="shx"><input name="t" maxlength="60" placeholder="Ej. papel de cocina, sal" autocomplete="off" aria-label="Agregar algo más a la lista"${dis()}><button class="b2" type="submit"${dis()}>Agregar</button></form>`;
-  h+=`<div class="row">${all.length?`<button class="b1" data-act="shop-share">${ICON.share||''}Compartir lista</button>`:''}${Object.keys(sh.got).length?`<button class="b2" data-act="shop-clear"${dis()}>Desmarcar todo</button>`:''}<button class="b2" data-act="sheet-close">Listo</button></div>`;
+  h+=`<div class="row">${all.length?`<button class="b1 shp" data-act="shop-share">${ICON.share}Compartir lista</button>`:''}${Object.keys(sh.got).length?`<button class="b2" data-act="shop-clear"${dis()}>Desmarcar todo</button>`:''}<button class="b2" data-act="sheet-close">Listo</button></div>`;
   const b=$('#sbox'),top=b.scrollTop;openSheet(h);if(!first)b.scrollTop=top;
 }
 function shopText(){const sh=S.shop,L=shopList(sh.days);const lines=L.rows.filter(r=>!sh.got[r.key]).map(r=>`- ${r.amt} · ${r.name}`).concat(sh.extra.filter(e=>!sh.got['x:'+e.id]).map(e=>'- '+e.t));return `Lista del súper (${sh.days} días)\n`+lines.join('\n')}
+/* the kcal goal of a date: the one of the diet in use, or for an earlier day the one of its diet */
+function dayGoal(k){const x=dietOn(k);return x?x.goal||0:S.plan.kgoal||0}
 function kcHero(k){
   if(!mealsOf(k).length)return '';
-  const kc=dayKcal(k),g=kc.plan,df=g-kc.eat,past=k<today(),pc=g?Math.min(100,kc.eat/g*100):0;
-  const msg=!g?'Suma las comidas que palomeas':Math.abs(df)<=50?'Llegaste a tu plan del día':df>0?(past?`${fmtK(df)} kcal debajo de tu plan`:`Te faltan ${fmtK(df)} kcal`):`${fmtK(-df)} kcal arriba de tu plan`;
+  /* the target is the diet's kcal goal when it has one, otherwise what its meals add up to */
+  const kc=dayKcal(k),dg=dayGoal(k),g=dg||kc.plan,w=dg?'tu meta':'tu plan',df=g-kc.eat,past=k<today(),pc=g?Math.min(100,kc.eat/g*100):0;
+  const msg=!g?'Suma las comidas que palomeas':Math.abs(df)<=50?`Llegaste a ${w} del día`:df>0?(past?`${fmtK(df)} kcal debajo de ${w}`:`Te faltan ${fmtK(df)} kcal`):`${fmtK(-df)} kcal arriba de ${w}`;
   const mc=dayMac(k),hasP=macK(mc.plan)>0;
   const mac=`<span class="mac">${MACN.map((n,i)=>{const e=mc.eat[i],p=mc.plan[i];return `<span><em>${n}</em><b>${gR(e)} g</b>${hasP?`<small>de ${gR(p)} g</small><span class="kbar"><i style="width:${(p>0?Math.min(100,e/p*100):0).toFixed(1)}%"></i></span>`:''}</span>`}).join('')}</span>`;
   const mlab=MACN.map((n,i)=>`${n} ${gR(mc.eat[i])}${hasP?' de '+gR(mc.plan[i]):''} g`).join(', ');
-  return `<button type="button" class="kch" data-act="go-meals" aria-label="Calorías: ${fmtK(kc.eat)}${g?' de '+fmtK(g):''} kcal. ${msg}. ${mlab}. Ver comidas"><span class="kcr"><span>Calorías</span><b>${fmtK(kc.eat)}<small>${g?' / '+fmtK(g):''} kcal</small></b></span>${g?`<span class="kbar"><i style="width:${pc.toFixed(1)}%"></i></span>`:''}<span class="kcs"><span>${msg}</span>${kc.unk?`<span class="ku">${kc.unk} sin calcular</span>`:''}</span>${mac}</button>`;
+  return `<button type="button" class="kch" data-act="go-meals" aria-label="Calorías: ${fmtK(kc.eat)}${g?' de '+fmtK(g):''} kcal. ${msg}. ${mlab}. Ver comidas"><span class="kcr"><span>Calorías${dg?' · meta':''}</span><b>${fmtK(kc.eat)}<small>${g?' / '+fmtK(g):''} kcal</small></b></span>${g?`<span class="kbar"><i style="width:${pc.toFixed(1)}%"></i></span>`:''}<span class="kcs"><span>${msg}</span>${kc.unk?`<span class="ku">${kc.unk} sin calcular</span>`:''}</span>${mac}</button>`;
 }
 function vHoy(){
   const k=S.day,log=logOf(k),ex=dayEx(k),sk=skippedEx(k),st=stats(k),D=DAYS[parse(k).getDay()].toLowerCase(),ml=mealsOf(k),wks=wkList().filter(w=>w.date===k);let h=S.plan.pick?'':`<div class="card pick"><h3>Elige tu plan de la semana</h3><p>Hay 3 planes: gym 5 días, torso y pierna con un día de cardio, o cuerpo completo 3 días.</p><div class="row2"><button class="b1" data-act="plans"${dis()}>Ver planes</button><button class="b2" data-act="plan-ok"${dis()}>Ahora no</button></div></div>`;

@@ -62,7 +62,7 @@ Every record is one JSON document whose id says what it is:
 - `diets`: the user's diets (`items: [{id, name, menu, meals, goal, at}]`). The balanced menu
   (`balanced-2000`) is the only built-in diet and what a new account starts with; any other is
   created in the app with a name, an optional kcal goal (`goal`; `plan.kgoal` for the diet in
-  use) and either the balanced meals or 5 empty meals. Picking another diet first copies
+  use; Hoy measures the day against it, or without one against what the meals add up to) and either the balanced meals or 5 empty meals. Picking another diet first copies
   `plan.meals` into the entry of the diet in use, so each diet keeps its changes.
   A dish (an entry of a meal's `opts`) can be built from foods: `items`, the same shape as the
   foods of `log.mf`, with `pid` for the user's products, whose kcal are read live from `foods`
