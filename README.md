@@ -73,7 +73,9 @@ Every record is one JSON document whose id says what it is:
   Claude's estimates from their equivalents scaled to their kcal, and a meal without foods from its
   `eq` with the macronutrients of the Mexican equivalents system
 - `log-YYYY-MM-DD`: one day (sets, meals, swaps); `dt` is the diet in use that day, so an
-  earlier day keeps showing its own meals and kcal after a change of diet
+  earlier day keeps showing its own meals and kcal after a change of diet; `wa` the glasses of
+  water (250 ml) drunk that day, against `profile.water` or, without it, 35 ml per kg of the last
+  weight
 - `meas-YYYY-MM-DD`: weight and body composition
 - `body-YYYY-MM-DD`: circumferences (cm) and skinfolds (mm)
 - `wk-YYYY-MM-DD-HHMM`: watch activity
