@@ -53,12 +53,21 @@ tools/make_icon.py       redraws the icons: python tools/make_icon.py docs
 
 Every record is one JSON document whose id says what it is:
 
-- `plan`: weekly routine, meal plan, chosen template. Without one, the app suggests a normal
-  5-day gym split (`gym-5d-1`) and a balanced 2,000 kcal menu (`balanced-2000`); exercises
-  start with no weight until one is logged
+- `plan`: weekly routine, the meals of the diet in use, chosen template. Without one, the app
+  suggests a normal 5-day gym split (`gym-5d-1`) and a balanced 2,000 kcal menu
+  (`balanced-2000`); exercises start with no weight until one is logged. `menu` is the
+  suggested diet the meals started from, `diet` the id of the diet in use in `diets`, `d0` the
+  first diet kept (days logged before there were several diets belong to it) and `dpick` that
+  the user chose a diet or dismissed the prompt in Hoy
+- `diets`: the user's diets (`items: [{id, name, menu, meals, at}]`). Suggested diets:
+  `balanced-2000` (2,000 kcal), `light-1600` (bajar de peso), `gain-2600` (ganar músculo) and
+  `veg-1900` (vegetariana); each has meals `m1`..`m5` with equivalents and several dishes.
+  Picking another diet first copies `plan.meals` into the entry of the diet in use, so each
+  diet keeps its own changes
 - `profile`: personal data and goals; `birth` (YYYY-MM-DD) gives the age, and `age` is kept
   in step with it for profiles saved before the date of birth existed
-- `log-YYYY-MM-DD`: one day (sets, meals, swaps)
+- `log-YYYY-MM-DD`: one day (sets, meals, swaps); `dt` is the diet in use that day, so an
+  earlier day keeps showing its own meals and kcal after a change of diet
 - `meas-YYYY-MM-DD`: weight and body composition
 - `body-YYYY-MM-DD`: circumferences (cm) and skinfolds (mm)
 - `wk-YYYY-MM-DD-HHMM`: watch activity
