@@ -1,0 +1,329 @@
+# Products of docs/productos-mx.json (python tools/make_catalog.py).
+# barcode[,other barcodes of the same product] | name | brand | group | portion | pieces in it | extra search words | wrong figures
+# group: a animal protein, le legumes, l dairy, c cereals, f fruit, v vegetables, g fats, z sugars, empty = none
+# wrong figures: the ones Open Food Facts has clearly wrong, left empty (gs saturated fat, az sugar, na sodium).
+# The most usual products first in each section: the search shows them in this order.
+
+# --- bread, tortillas
+7500810022061 | Pan integral | Bimbo | c | 62 g | 2 reb | caja
+7500810029183 | Pan blanco | Bimbo | c | 62 g | 2 reb | caja
+7501030467090 | Pan Cero Cero | Bimbo | c | 55.5 g | 2 reb | sin azucar sin grasa
+7500810028629 | Pan Cero Cero multigrano | Bimbo | c | 48.6 g | 2 reb
+7500810022665 | Pan natural | Bimbo | c | 61.2 g | 2 reb
+7501030478409 | Pan integral con ajonjolí | Bimbo | c | 56.7 g | 2 reb
+7501030452553 | Pan artesano blanco | Bimbo | c | 63 g | 2 reb
+7500810026120 | Pan artesano multigrano | Bimbo | c | 67.8 g | 2 reb | hogaza
+7501000111503 | Medias noches | Bimbo | c | 42.5 g | 1 pieza | hot dog
+7501000111695 | Súper Bimbollos | Bimbo | c | 80 g | 1 pieza | pan hamburguesa
+7501030433729,7500810012703 | Bimbollos brioche | Bimbo | c | 77.5 g | 1 pieza | pan hamburguesa
+7501000111855,7500810001660 | Pan molido clásico | Bimbo | c | 30 g | | empanizar
+7501030437390 | Thins multigrano | Bimbo | c | 42.5 g | 1 pieza | pan sandwich
+7500810029787 | Thins Cero Cero | Bimbo | c | 42.5 g | 1 pieza | pan sandwich
+7501000111800 | Pan tostado clásico | Bimbo | c | 30 g
+7501030462293 | Pan tostado Cero Cero | Bimbo | c | 30 g
+7501000375295 | Pan 12 granos | Oroweat | c | 85 g | 2 reb
+7501000375417 | Pan multigrano | Oroweat | c | 85 g | 2 reb
+7501000375288 | Pan integral con masa madre | Oroweat | c | 85 g | 2 reb
+7503029151058 | Hogaza blanca con masa madre | Oroweat | c | 90.7 g | 2 reb | pan
+7500810036624,7501030486664 | Tortillas de harina Tortillinas | Tía Rosa | c | 51 g | 2 pieza
+7501030461463 | Tortillinas integrales | Tía Rosa | c | 50 g | | tortillas de harina
+7501030477327 | Tortillinas ligeras | Tía Rosa | c | 51 g | 2 pieza | tortillas de harina light
+0658480001101 | Salmas horneadas | Sanissimo | c | 18 g | 3 pieza | tostadas galletas maiz
+0658480001279,0658480001262 | Tostadas horneadas de maíz | Sanissimo | c | 24 g | 2 pieza
+7503013543050 | Tostadas de maíz horneadas | Susalia | c | 20 g | 2 pieza
+7500608000271 | Tortitas de arroz | Okko | c | 17.5 g | 2 pieza | galletas inflado
+0658480001613 | Totopos horneados | Sanissimo | c | 30 g
+
+# --- milk
+7501020547047,7501020565935 | Leche entera | Lala | l | 240 ml | 1 taza
+7501020565911,7501020515398 | Leche deslactosada | Lala | l | 240 ml | 1 taza
+7501020565942 | Leche light | Lala | l | 240 ml | 1 taza | descremada | na
+7501020565928 | Leche deslactosada light | Lala | l | 240 ml | 1 taza | descremada
+7501020550986,7501020548495 | Leche 100 sin lactosa | Lala | l | 240 ml | 1 taza | proteina deslactosada
+7501020550979,7501020515879 | Leche 100 light sin lactosa | Lala | l | 240 ml | 1 taza | proteina deslactosada
+7501055900022 | Leche clásica entera | Alpura | l | 240 ml | 1 taza
+7501055900015 | Leche semidescremada | Alpura | l | 240 ml | 1 taza
+7501055900800 | Leche light | Alpura | l | 240 ml | 1 taza | descremada
+7501055901425 | Leche deslactosada | Alpura | l | 240 ml | 1 taza
+7501055904143 | Leche deslactosada light | Alpura | l | 240 ml | 1 taza | descremada
+7501055914258 | Leche deslactosada extra proteína | Alpura | l | 240 ml | 1 taza
+7501295600126 | Leche entera | Santa Clara | l | 240 ml | 1 taza
+7501295600157 | Leche deslactosada semidescremada | Santa Clara | l | 240 ml | 1 taza
+7501055349005 | Leche deslactosada light | Santa Clara | l | 240 ml | 1 taza | descremada
+7501020540666 | Nutri Leche clásica | Nutri | l | 240 ml | 1 taza
+7501020548419 | Nutri Leche deslactosada | Nutri | l | 240 ml | 1 taza
+7501639303690 | Leche entera orgánica | Bové | l | 240 ml | 1 taza
+7501020553147 | Leche sabor chocolate | Lala | l | 240 ml | 1 taza | chocolatada
+7501024578948 | Leche sabor chocolate | Hershey's | l | 200 ml | 1 pieza | chocolatada
+7501020570854 | Leche Yomi chocolate | Lala | l | 180 ml | 1 pieza | chocolatada
+7501020570878,7501020556988 | Leche Yomi vainilla | Lala | l | 180 ml | 1 pieza
+7501058611062 | Leche evaporada | Carnation Clavel | l | 40 g
+0025293002920 | Bebida de almendra sin azúcar | Silk | | 240 ml | 1 taza | leche
+0025293002661 | Bebida de almendra original | Silk | | 240 ml | 1 taza | leche
+7506443103993 | Bebida de almendra alta en proteína | Silk | | 240 ml | 1 taza | leche sin azucar
+7501032399290 | Bebida de coco sin azúcar | Silk | | 240 ml | 1 taza | leche
+7502252480928 | Bebida de almendra | Nature's Heart | | 240 ml | 1 taza | leche
+0810990003062 | Bebida de coco | Calahua | | 240 ml | 1 taza | leche
+7501005102728 | Bebida de soya natural | Ades | | 240 ml | 1 taza | leche
+7501005102735 | Bebida de soya sin azúcar | Ades | | 240 ml | 1 taza | leche
+
+# --- yogurt
+7501040095122 | Yogur griego natural | Yoplait | l | 125 g | | yoghurt
+7501040095177,7501040095160 | Yogur griego sin azúcar añadida | Yoplait | l | 125 g | | yoghurt natural
+7501040097911 | Skyr natural | Yoplait | l | 125 g | | yogur yoghurt griego
+7501040095115 | Yogur griego granos selectos | Yoplait | l | 125 g | | yoghurt
+7501040092787 | Yogur Disfruta fresa | Yoplait | l | 125 g | | yoghurt
+7501040092589 | Yogur Placer pay de fresa | Yoplait | l | 145 g | 1 pieza | yoghurt
+7506443106017 | Yogur griego sin endulzar sin lactosa | Oikos | l | 150 g | | yoghurt natural danone
+7506443101074 | Yogur griego Selecto | Oikos | l | 150 g | | yoghurt danone
+7501032395599 | Yogur griego con fresa | Oikos | l | 150 g | 1 pieza | yoghurt danone
+7501032395988 | Yogur griego frutos verdes | Oikos | l | 150 g | 1 pieza | yoghurt danone
+7501032300036 | Yogur griego natural sin azúcar | Danone | l | 125 g | | yoghurt
+7501032395308 | Yogur con durazno | Danone | l | 125 g | 1 pieza | yoghurt
+7501032398576 | Yogur para beber fresa | Danone | l | 220 g | 1 pieza | yoghurt bebible
+7501032398255 | Yogur para beber ciruela pasa | Activia | l | 225 g | 1 pieza | yoghurt bebible danone
+7501032398064 | Yogur para beber fresa sin azúcar | Activia | l | 225 g | 1 pieza | yoghurt bebible danone
+7501032398828 | Yogur para beber sin azúcar | Vitalínea | l | 217 g | 1 pieza | yoghurt bebible danone light
+7501020510614 | Yogur natural | Lala | l | 125 g | | yoghurt | na
+7501020563733 | Yogur batido fresa | Lala | l | 125 g | | yoghurt
+7501020539325 | Yogur para beber light fresa | Lala | l | 220 g | 1 pieza | yoghurt bebible
+0894700010137 | Yogur griego natural sin grasa | Chobani | l | 170 g | | yoghurt
+7501025511005 | Yakult | Yakult | l | 80 ml | 1 pieza | lactobacilos
+7501032397609 | Danonino fresa | Danone | l | 42 g | 1 pieza | petit suisse
+75012533,7501032310974,7501032399627 | Flan de vainilla | Danette | z | 100 g | 1 pieza | danone postre
+75009090 | Gelatina de agua limón | Dany | z | 125 g | 1 pieza | danone postre
+75026202 | Gelatina de agua mandarina | Dany | z | 125 g | 1 pieza | danone postre
+
+# --- cheese and cream
+7501040083716 | Queso panela | FUD | a | 40 g
+7501040083617 | Queso panela rebanadas | FUD | a | 40 g
+7501040083624 | Queso panela reducido en grasa | FUD | a | 40 g | | light
+7501020512311 | Queso panela | Lala | a | 40 g
+7501020514537 | Queso panela reducido en grasa | Lala | a | 40 g | | light
+7501092113720 | Queso panela | Lyncott | a | 40 g
+7501002202292 | Queso panela | Caperucita | a | 40 g
+7501040083495 | Queso oaxaca deshebrado | FUD | a | 30 g | | quesillo
+7501020514933 | Queso oaxaca light | Lala | a | 30 g | | quesillo
+7501040083570 | Queso manchego rebanadas | FUD | a | 30 g
+7501077513941 | Queso manchego rebanadas | Noche Buena | a | 25 g
+7501040081422 | Queso manchego rebanado | La Villita | a | 26.6 g
+7501669803245 | Queso manchego | Esmeralda | a | 30 g
+7501791670555 | Queso manchego rebanado | Great Value | a | 30 g
+7501020512281 | Queso chihuahua | Lala | a | 30 g
+7501669804167 | Queso chihuahua | Esmeralda | a | 30 g
+7501020537543 | Queso americano light rebanadas | Lala | a | 18 g | 1 reb | amarillo
+7501669880109 | Queso americano rebanadas | Esmeralda | a | 17.5 g | 1 reb | amarillo
+7501040081477 | Queso americano rebanadas | La Villita | a | 17.5 g | 1 reb | amarillo
+7501020513295 | Queso cottage | Lala | a | 100 g
+7501020515077 | Queso cottage light | Lala | a | 100 g
+7501092106142 | Queso cottage descremado | Lyncott | a | 110 g | 1 pieza
+7622300338893 | Queso crema | Philadelphia | g | 30 g | 2 cda
+7622210288127 | Queso crema light | Philadelphia | g | 30 g | 2 cda
+7501020561906 | Crema | Lala | g | 15 g | 1 cda | acida
+7501055916016,7501055909520 | Crema | Alpura | g | 15 g | 1 cda | acida
+7501020515299 | Media crema | Lala | g | 30 g | 2 cda | | na
+7501055905287 | Media crema | Alpura | g | 30 g | 2 cda
+7501059297289 | Media crema | Nestlé | g | 15 g | 1 cda
+7501013610154 | Mantequilla | Gloria | g | 5 g | 1 cdita
+7501024203284,7501024202249 | Margarina sin sal | Primavera | g | 5 g | 1 cdita
+7501032600839 | Margarina sin sal | Iberia | g | 5 g | 1 cdita
+
+# --- ham, sausages, tuna, egg
+7501040003844,7501040005831 | Jamón de pavo Virginia | FUD | a | 41.6 g | 2 reb
+7501040001161 | Pechuga de pavo | FUD | a | 38 g | | jamon
+7501040006753,7501040001598,7501040023491 | Pechuga de pavo Balance | San Rafael | a | 33.75 g | 3 reb | jamon
+7501040000126 | Pechuga de pavo clásica | San Rafael | a | 34.2 g | 3 reb | jamon
+7501040000300 | Jamón de pavo | San Rafael | a | 50 g
+7501057710483 | Pechuga de pavo natural | Zwan | a | 42 g | | jamon
+7501518493597 | Jamón de pavo Campestre | Parma | a | 50 g
+7501791667517 | Pechuga de pavo | Great Value | a | 35.6 g | 2 reb | jamon
+7501040003455 | Salchicha de pechuga de pavo | San Rafael | a | 62.5 g | 1 pieza
+7501040009099 | Salchicha de pavo Balance | San Rafael | a | 62.5 g | 1 pieza
+7501040003417 | Salchicha de pavo | FUD | a | 50 g
+7501040023712 | Salchicha de pavo Cuida-T+ | FUD | a | 50 g
+7501147510450 | Salchicha de pavo | Kir | a | 62.5 g
+7501057720390 | Salchicha Premium | Zwan | a | 65 g | 1 pieza
+7501040007934 | Tocino ahumado | Chimex | g | 15 g
+7501045403144 | Atún en agua | Dolores | a | 100 g | 1 lata | aleta amarilla hojuelas
+7501045401386 | Atún en agua Premium sólido | Dolores | a | 100 g | | aleta amarilla
+7501045401423 | Atún en agua con aceite | Dolores | a | 100 g | 1 lata | aleta amarilla hojuelas
+7501045402741 | Atún con arroz | Dolores | a | 220 g | 1 pieza
+7501045402970 | Sardinas en salsa de tomate | Dolores | a | 100 g
+7501041415837,7501041417282,7501041418371 | Atún en agua | Tuny | a | 100 g | | aleta amarilla hojuelas
+7501041416759 | Lomo de atún en aceite | Tuny | a | 75 g | 1 pieza
+7501003129192 | Atún en agua | Herdez | a | 100 g
+7501045402406 | Atún en aceite de oliva | Dolores | a | 100 g | | aleta amarilla solido
+7502232251722 | Claras de huevo líquidas | San Juan | a | 100 g
+7501101525025 | Huevo | Bachoco | a | 50 g | 1 pieza | blanco
+7501101546334 | Nuggets de pechuga de pollo | Bachoco | a | 100 g
+7501100663353 | Nuggets de pollo | Tyson | a | 100 g
+7502004716619 | Nuggets de pechuga de pollo | Pilgrim's | a | 100 g
+7501101547720 | Tiras de pechuga de pollo | Bachoco | a | 120 g
+7501101545702 | Alitas picositas | Bachoco | a | 100 g | | pollo
+7501101553592 | Boneless pimienta limón | Bachoco | a | 100 g | | pollo
+7506276782280 | Carne para hamburguesa sirloin | Bachoco | a | 113 g | 1 pieza | res
+7501954904565 | Hamburguesas de atún | Tuny | a | 100 g
+0085696608044 | Tofu | Morinaga | a | 85 g | | soya
+7501237891254 | Tofu natural | Healthy Evolution | a | 100 g | | soya
+0631656710496 | Proteína whey | MuscleTech | a | 34 g | 1 scoop | polvo suplemento
+0733913010261 | Barra de proteína | Detour | a | 43 g | 1 pieza | barrita
+
+# --- beans, vegetables, sauces
+7501071307782,7501071308598 | Frijoles bayos refritos | Isadora | le | 130 g
+7501071307799 | Frijoles negros refritos | Isadora | le | 130 g
+7501071307751 | Frijoles bayos bajos en grasa | Isadora | le | 130 g | | refritos light
+7501017004270 | Frijoles bayos refritos | La Costeña | le | 130 g
+7501017004423 | Frijoles negros refritos | La Costeña | le | 130 g | | | gs
+7501052420431 | Frijoles bayos refritos | La Sierra | le | 130 g
+7501023502371 | Frijoles refritos | Chata | le | 130 g | | | na
+7501071301155 | Lentejas crudas | Verde Valle | le | 41 g
+7501071304378 | Sopa de lentejas | Verde Valle | le | 215 g
+7501003124234 | Granos de elote | Herdez | c | 100 g | | lata maiz
+7501017005314 | Chícharos en conserva | La Costeña | v | 100 g | | lata
+7501079702817 | Puré de tomate | Del Fuerte | v | 60 g | | jitomate
+7501017003037 | Puré de tomate | La Costeña | v | 60 g | | jitomate
+7501017006021 | Chiles chipotles adobados | La Costeña | v | 30 g | | lata
+7501006585209,7501006585216 | Salsa cátsup | Del Monte | z | 15 g | 1 cda | catsup ketchup
+7501052472102 | Salsa cátsup | Clemente Jacques | z | 15 g | 1 cda | catsup ketchup
+7501003340122,7501003340139,7501003340535,7501003306319 | Mayonesa | McCormick | g | 15 g | 1 cda | limon
+7501003308351 | Mayonesa light | McCormick | g | 15 g | 1 cda | aderezo
+7506306311732 | Mayonesa con aceite de oliva | Hellmann's | g | 15 g | 1 cda
+7501052470085 | Aderezo ranch | Clemente Jacques | g | 15 ml | 1 cda
+7501003335036 | Mostaza | McCormick | | 5 g | 1 cdita
+0097339000030,0097339000214 | Salsa picante | Valentina | | 5 ml | 1 cdita
+7501001604103 | Jugo sazonador | Maggi | | 5 ml | 1 cdita
+7501003150066 | Mole listo para servir | Doña María | g | 130 g
+7501003150158 | Mole en pasta | Doña María | g | 28.85 g
+7501047932024 | Papas con ajo congeladas | La Huerta | c | 85 g
+0055773077452,0055773077483 | Papas a la francesa congeladas | McCain | c | 85 g
+
+# --- oils, spreads, sweet
+7501039120149,7501039121610,7501039122846 | Aceite de soya | Nutrioli | g | 5 ml | 1 cdita
+7501039127285,7501039122013 | Aceite de oliva | Nutrioli | g | 5 ml | 1 cdita
+7501048103010 | Aceite de canola | Canoil | g | 5 ml | 1 cdita
+7502223776012,7502223776135 | Crema de cacahuate cremosa | Aladino | g | 30 g | 2 cda
+7506495005818 | Crema de cacahuate | Great Value | g | 30 g | 2 cda
+0037600105064 | Crema de cacahuate natural | Skippy | g | 32 g | 2 cda
+0051500241363 | Crema de cacahuate cremosa | Jif | g | 32 g | 2 cda
+7500533000506 | Crema de cacahuate | Member's Mark | g | 32 g | 2 cda
+0789742895050 | Crema de avellana con cacao | Nutella | z | 15 g | 1 cda | chocolate | na
+7501003336125 | Mermelada de fresa | McCormick | z | 15 g | 1 cda
+7501052474069 | Mermelada de fresa | Clemente Jacques | z | 15 g | 1 cda
+7501003184047,7501003184078 | Miel de abeja | Carlota | z | 20 g | 1 cda
+0074323081411 | Cajeta | Coronado | z | 30 g | 2 cda | dulce leche
+7501059278868 | Leche condensada | La Lechera | z | 30 g | | nestle
+7501058619976 | Leche condensada deslactosada | La Lechera | z | 30 g | | nestle
+7506205802157,7506205802171 | Chocolate en polvo | Choco Milk | z | 13 g | | chocomilk
+7503013040207 | Chocolate en polvo | Cal-C-Tose | z | 13 g | | calcetose
+
+# --- cereals and oats
+7501008042342 | Cereal Corn Flakes | Kellogg's | c | 30 g | | hojuelas maiz
+7501008020234 | Cereal Zucaritas | Kellogg's | c | 30 g
+7501008018125 | Cereal Choco Krispis | Kellogg's | c | 30 g
+7501008001622 | Cereal Extra arándano y almendra | Kellogg's | c | 30 g
+7501008001462,7501008015261 | Cereal Corn Pops | Kellogg's | c | 30 g
+7501008001486,7501008015353 | Cereal Froot Loops | Kellogg's | c | 30 g
+7501008007884,7501008023594 | Cereal All-Bran Flakes | Kellogg's | c | 40 g | | fibra hojuelas
+7501008019474 | Cereal Special K proteína | Kellogg's | c | 40 g
+7501058633354,7501058652683 | Cereal Corn Flakes | Nestlé | c | 30 g | | hojuelas maiz
+7501059243873 | Cereal Cheerios miel | Nestlé | c | 30 g
+7506475101158 | Cereal Cheerios avena y más granos | Nestlé | c | 30 g
+0016000272019 | Cereal Lucky Charms | Nestlé | c | 30 g
+7500478000562 | Avena 3 Minutos | Quaker | c | 30 g | | hojuelas cruda
+7501761830187 | Granola | Quaker | c | 40 g
+7501761830194 | Granola con arándanos y almendras | Quaker | c | 40 g
+7500478025039 | Barra de avena con chocolate amargo | Quaker | c | 23 g | 1 pieza | barrita
+7501761832471 | Galletas de avena con almendra | Quaker | c | 30 g
+0094331310358 | Barra de cereal sabor fresa | Granvita | c | 22 g | 1 pieza | barrita
+7501058630186 | Barra de cereal Fitness | Nestlé | c | 23.5 g | 1 pieza | barrita
+7501008013007 | Barra de cereal Zucaritas | Kellogg's | c | 21 g | 1 pieza | barrita
+7501008006818 | Barra Special K proteína | Kellogg's | c | 33 g | 1 pieza | barrita
+7501014310233 | Pasta para sopa cruda | La Moderna | c | 50 g | | fideo
+7501018312138 | Spaghetti crudo | La Moderna | c | 50 g | | espagueti pasta | na
+7501005110242 | Fécula de maíz | Maizena | c | 8 g | 1 cda | atole
+0041789001918 | Sopa instantánea de pollo, preparada | Maruchan | c | 364 g | 1 pieza | vaso
+0070662140024 | Sopa instantánea Cup Noodles camarón, preparada | Nissin | c | 399 g | 1 pieza | vaso
+7506306307186 | Arroz blanco preparado | Knorr | c | 125 g
+
+# --- cookies, pastries, chocolate
+7501000664221,7500478018192 | Galletas Saladitas | Gamesa | c | 25 g
+7500478010592 | Galletas Marías | Gamesa | c | 30 g
+7501000621835 | Galletas Emperador chocolate | Gamesa | c | 30 g | 3 pieza
+7500478013654 | Galletas Emperador vainilla | Gamesa | c | 30 g | 3 pieza
+7501000606566 | Galletas Cremax chocolate | Gamesa | c | 30 g
+7622300724764,7622300724788,7622210833792 | Galletas Oreo original | Nabisco | c | 27 g | | chocolate
+7501000635306,7500478018581 | Galletas Chokis | Gamesa | c | 30 g | | chispas chocolate
+7500478023608 | Galletas Maravillas vainilla | Gamesa | c | 30 g
+7501000673162 | Galletas Ricanelas | Gamesa | c | 32 g | | canela
+7500478005581 | Galletas Pan Crema | Gamesa | c | 30 g | | | na
+7500810011126 | Galletas Príncipe chocolate | Marinela | c | 31.5 g | 3 pieza
+7501030473824 | Galletas Príncipe limón | Marinela | c | 31.5 g | 3 pieza
+7501000140855 | Galletas Triki-Trakes | Marinela | c | 30 g | | chispas chocolate
+7501000133055 | Barritas fresa | Marinela | c | 37.5 g | | galletas | gs
+7501030497981,75002220,7500810003114 | Galletas Canelitas | Marinela | c | 30 g | | canela
+7501030490951,75002251,7501030431305 | Polvorones | Marinela | c | 18.5 g | | galletas naranja
+7501000153107,7501030478591 | Gansito | Marinela | c | 50 g | 1 pieza | pastelito
+7501030418399 | Donitas espolvoreadas | Bimbo | c | 36 g | 2 pieza | donas
+7501000153800,7501030461548 | Pingüinos | Marinela | c | 40 g | 1 pieza | pastelito chocolate
+7501000153282 | Submarinos vainilla | Marinela | c | 35 g | 1 pieza | pastelito
+7501000153374 | Submarinos fresa | Marinela | c | 35 g | 1 pieza | pastelito
+7501000106325 | Mantecadas sabor vainilla | Bimbo | c | 31.25 g | 1 pieza | panquecitos
+7501030475514 | Mantecadas con nuez | Bimbo | c | 31.25 g | 1 pieza | panquecitos
+7501000112500 | Donas | Bimbo | c | 26.25 g | 1 pieza
+7501000112326 | Panqué con nuez | Bimbo | c | 31.9 g | 1 reb
+7500810015800 | Panqué con pasas | Bimbo | c | 70 g
+7501000309726 | Roles de canela con pasas | Bimbo | c | 60.8 g | 1 pieza
+7501000913244 | Chocolate Carlos V | Nestlé | z | 18 g | 1 pieza
+0074323097641,07432354 | Bubulubu | Ricolino | z | 35 g | 1 pieza | chocolate malvavisco
+7502271911472 | Chocolates M&M's con cacahuate | M&M's | z | 44.3 g | 1 bolsa
+7898024390107 | Chocolate Ferrero Rocher | Ferrero | z | 12.5 g | 1 pieza | | az
+
+# --- snacks
+7500478043927,7501011133884 | Papas Sabritas original | Sabritas | c | 30 g | | botana fritas
+7501011133921 | Papas Sabritas adobadas | Sabritas | c | 30 g | | botana fritas | na
+7501011114524 | Papas Ruffles original | Sabritas | c | 50 g | 1 bolsa | botana fritas
+7501011115675 | Papas Ruffles queso | Sabritas | c | 30 g | | botana fritas
+7501011123588 | Doritos Nacho | Sabritas | c | 61 g | 1 bolsa | botana totopos
+7501011123380 | Doritos Pizzerolas | Sabritas | c | 61 g | 1 bolsa | botana totopos
+7501011143586 | Cheetos Torciditos | Sabritas | c | 58 g | 1 bolsa | botana
+7501011143753 | Cheetos Xtra Flamin' Hot | Sabritas | c | 30 g | | botana
+7500478005765 | Churrumais con limoncito | Sabritas | c | 62 g | 1 bolsa | botana
+7501030424536,7500810003671 | Takis Fuego | Barcel | c | 56 g | 1 bolsa | botana
+7501006559064 | Palomitas naturales | Act II | c | 30 g | | microondas
+7501006559491 | Palomitas sabor mantequilla | Act II | c | 30 g | | microondas
+0038000184932 | Papas Pringles original | Pringles | c | 28 g | | botana fritas
+7501030459958,7501000367481 | Cacahuates Hot Nuts original | Barcel | g | 50 g | 1 bolsa | botana
+7501011119482 | Cacahuates japoneses Karate | Sabritas | g | 30 g | | botana
+7501011126930 | Cacahuates tostados | Mafer | g | 30 g | | botana
+
+# --- drinks
+7501055361540,75007614,7501055304745,7501055310227,7501055302925,7501055305247,7501055300075 | Refresco de cola | Coca-Cola | z | 355 ml | 1 lata | coca original
+7501055320639,7501055356256,7501055321681 | Refresco de cola sin azúcar | Coca-Cola | | 355 ml | 1 lata | coca zero light
+7501031311309,7501031311682,7501031302741 | Refresco de cola | Pepsi | z | 355 ml | 1 lata
+7501022013861 | Refresco de cola sin azúcar | Pepsi Black | | 355 ml | 1 lata | zero light
+7501055303878 | Refresco de naranja | Fanta | z | 355 ml | 1 lata
+7501055300341,7501055305629,7501055304806 | Refresco de lima-limón | Sprite | z | 355 ml | 1 lata
+7501055373901 | Refresco de lima-limón sin azúcar | Sprite | | 355 ml | 1 lata | zero
+7501071120664 | Refresco de toronja | Squirt | z | 355 ml | 1 lata
+7501055339983 | Refresco de manzana | Sidral Mundet | z | 355 ml | 1 lata | sidral
+7501013106947 | Jugo de naranja | Jumex | z | 240 ml | 1 taza
+7501039400807,75003104 | Bebida de mango | Boing | z | 240 ml | 1 taza | jugo pascual
+7501055356911 | Jugo de manzana | Del Valle | z | 237 ml | 1 pieza
+7501011320048,7501011391338 | Jugo de verduras | V8 | v | 240 ml | 1 taza
+7503008669147 | Agua de coco | A de Coco | | 240 ml | 1 taza
+7501055317875,7501055358885 | Té negro | Fuze Tea | z | 240 ml | 1 taza | te helado limon
+7501055358892 | Té sabor limón | Fuze Tea | z | 240 ml | 1 taza | te helado
+0613008738761 | Té negro | Arizona | z | 240 ml | 1 taza | te helado
+0036731106018,0036731321008,0036731501004 | Bebida deportiva naranja | Gatorade | z | 240 ml | 1 taza | suero
+0036731106049 | Bebida deportiva uva | Gatorade | z | 240 ml | 1 taza | suero
+7501022014288 | Bebida deportiva sin azúcar moras | Gatorade | | 240 ml | 1 taza | suero zero
+7501055317653 | Bebida deportiva moras | Powerade | z | 240 ml | 1 taza | suero
+7501055351930 | Bebida deportiva zero moras | Powerade | | 240 ml | 1 taza | suero sin azucar
+7501125183454 | Suero mora azul | Electrolit | z | 240 ml | 1 taza | hidratante
+7501125104411 | Suero coco | Electrolit | z | 240 ml | 1 taza | hidratante
+0650240032325 | Suero limón sin azúcar | Suerox | | 240 ml | 1 taza | hidratante electrolitos
+7501031303632 | Frappuccino café | Starbucks | z | 281 ml | 1 pieza | cafe frio
+7501031303618 | Frappuccino moka | Starbucks | z | 281 ml | 1 pieza | cafe frio mocha
+7501059275539 | Cappuccino en polvo | Nescafé | z | 20 g | 1 bolsa | cafe sobre
+0070847036043,0070847017608 | Bebida energética Zero Ultra | Monster | | 473 ml | 1 lata | energizante
+0070847035916,0070847003656 | Bebida energética | Monster | z | 473 ml | 1 lata | energizante
