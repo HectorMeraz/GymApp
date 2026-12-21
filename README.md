@@ -76,7 +76,9 @@ Every record is one JSON document whose id says what it is:
   (`FMAC`, per main unit), products from their label (or, without it, from their kcal and type),
   Claude's estimates from their equivalents scaled to their kcal, and a meal without foods from its
   `eq` with the macronutrients of the Mexican equivalents system
-- `log-YYYY-MM-DD`: one day (sets, meals, swaps); `dt` is the diet in use that day, so an
+- `log-YYYY-MM-DD`: one day (sets, meals, swaps); `xt` is a list of extra exercises done only that
+  day (same shape as those of `plan`, their sets in `ex` by id), which leave the weekly plan as it
+  is and count in the calendar once done, never as missed; `dt` is the diet in use that day, so an
   earlier day keeps showing its own meals and kcal after a change of diet; `wa` the glasses of
   water (250 ml) drunk that day, against `profile.water` or, without it, 35 ml per kg of the last
   weight. The weight suggested for a set comes from the last earlier day the same
